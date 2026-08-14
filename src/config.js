@@ -49,6 +49,12 @@ export const config = {
   screen: process.env.SCREEN_SIZE || '1600,1000',
   slowMo: Number(process.env.SLOW_MO || 0),
   navTimeout: Number(process.env.NAV_TIMEOUT || 45000),
+  // Délai maximum d'un claim (en secondes). Passé ce cap, l'offre est déclarée
+  // « à faire à la main », une demande d'intervention part, et le passage
+  // continue avec le jeu suivant : une popup ne bloque plus que son propre jeu.
+  claimTimeout: Number(process.env.CLAIM_TIMEOUT || 180) * 1000,
+  // Même garde-fou pour les étapes préalables (session, détection des offres).
+  stepTimeout: Number(process.env.STEP_TIMEOUT || 120) * 1000,
   locale: process.env.LOCALE || 'fr-FR',
   country: (process.env.COUNTRY || 'FR').toUpperCase(),
   screenshotOnError: bool(process.env.SCREENSHOT_ON_ERROR, true),
@@ -74,6 +80,10 @@ export const config = {
 
   // Steam : ids de packages supplémentaires à activer (séparés par des virgules)
   steamExtraSubids: list(process.env.STEAM_EXTRA_SUBIDS, []),
+  // Steam : jeux à surveiller en plus de la recherche « gratuit + promo ».
+  // Un id d'application ou une URL de fiche : utile quand une offre à durée
+  // très courte n'apparaît pas (ou plus) dans la recherche du store.
+  steamExtraApps: list(process.env.STEAM_EXTRA_APPS, []),
 
   // URL publique de l'interface, utilisée dans les notifications pour envoyer
   // un lien cliquable qui ouvre le VNC et débloque un captcha.
@@ -128,7 +138,7 @@ export const config = {
  */
 export const EDITABLE = [
   'cron', 'cronDetect', 'dryRun', 'headless', 'notifyOnNothing', 'primeClaimLoot', 'autoRedeemKeys',
-  'publicUrl', 'legacyEmail', 'notifyEvents',
+  'publicUrl', 'legacyEmail', 'notifyEvents', 'steamExtraApps', 'steamExtraSubids',
   'discordWebhook', 'slackWebhook', 'telegramToken', 'telegramChatId',
   'ntfyTopic', 'ntfyServer', 'webhookUrl', 'webhookMethod', 'webhookTemplate',
   'freeMobileUser', 'freeMobilePass',
@@ -149,6 +159,8 @@ export const ENV_KEYS = {
   publicUrl: 'PUBLIC_URL',
   legacyEmail: 'LEGACY_EMAIL',
   notifyEvents: 'NOTIFY_EVENTS',
+  steamExtraApps: 'STEAM_EXTRA_APPS',
+  steamExtraSubids: 'STEAM_EXTRA_SUBIDS',
   discordWebhook: 'DISCORD_WEBHOOK',
   slackWebhook: 'SLACK_WEBHOOK',
   telegramToken: 'TELEGRAM_BOT_TOKEN',
@@ -183,12 +195,22 @@ export function forcedSettings() {
   return forced;
 }
 
+// Réglages qui sont des listes : l'interface peut les envoyer en texte libre
+// (« 1234, 5678 »), on range toujours un tableau dans la config.
+const LIST_SETTINGS = new Set(['notifyEvents', 'steamExtraApps', 'steamExtraSubids']);
+
 export function applySettings(patch = {}) {
   const forced = forcedSettings();
   for (const [k, v] of Object.entries(patch)) {
     if (!EDITABLE.includes(k) || v === undefined) continue;
     // .env a le dernier mot sur ce qu'il définit explicitement.
     if (forced[k]) continue;
+    if (LIST_SETTINGS.has(k)) {
+      config[k] = (Array.isArray(v) ? v : String(v).split(','))
+        .map((s) => String(s).trim())
+        .filter(Boolean);
+      continue;
+    }
     config[k] = k === 'publicUrl' ? String(v).replace(/\/$/, '') : v;
   }
   return snapshot();

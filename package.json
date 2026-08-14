@@ -1,6 +1,6 @@
 {
   "name": "claim-auto",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Claim automatique des jeux gratuits Epic / Steam / GOG / Prime Gaming (Luna)",
   "type": "module",
   "main": "src/index.js",

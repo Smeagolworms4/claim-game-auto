@@ -33,6 +33,12 @@
             :prepend-icon="status.busy ? 'mdi-progress-clock' : 'mdi-check-circle-outline'">
       {{ status.busy ? busyLabel : 'inactif' }}
     </v-chip>
+    <!-- Les actions demandées pendant une autre attendent leur tour au lieu
+         d'être refusées : on montre la file plutôt que de griser les boutons. -->
+    <v-chip v-if="queue.length" size="small" color="info" variant="tonal" class="mr-2"
+            prepend-icon="mdi-tray-full" :title="queue.map(q => taskLabel(q.what)).join(', ')">
+      {{ queue.length }} en attente
+    </v-chip>
     <v-chip size="small" variant="tonal" class="mr-2" prepend-icon="mdi-gamepad-variant-outline">
       {{ status.stats ? status.stats.total : 0 }} réclamé(s)
     </v-chip>
@@ -41,9 +47,9 @@
     </v-chip>
 
     <v-btn variant="tonal" class="mr-2" prepend-icon="mdi-magnify"
-           :disabled="status.busy" @click="detect()">Détecter</v-btn>
+           @click="detect()">Détecter</v-btn>
     <v-btn color="primary" variant="flat" class="mr-2" prepend-icon="mdi-gift-outline"
-           :disabled="status.busy" @click="run()">Tout réclamer</v-btn>
+           @click="run()">Tout réclamer</v-btn>
     <v-btn v-if="status.login?.active && !vncOpen" color="info" variant="tonal" class="mr-2"
            prepend-icon="mdi-monitor-eye" @click="takeOverVnc()">
       Session VNC ouverte
@@ -68,8 +74,10 @@
             <span v-if="a.details" class="text-medium-emphasis"> · {{ a.details }}</span>
           </div>
           <v-spacer></v-spacer>
+          <!-- Toujours cliquable : une tâche en cours est justement ce qui
+               s'est fait bloquer, elle est interrompue pour rendre la main. -->
           <v-btn color="warning" variant="flat" size="small" prepend-icon="mdi-monitor-lock"
-                 :disabled="status.busy" @click="unlock(a)">Débloquer dans le VNC</v-btn>
+                 :loading="unlocking === a.token" @click="unlock(a)">Débloquer dans le VNC</v-btn>
           <v-btn v-if="a.url" variant="text" size="small" :href="a.url" target="_blank"
                  prepend-icon="mdi-open-in-new">Faire à la main</v-btn>
           <v-btn variant="text" size="small" :href="a.link || ('/unlock/' + a.token)" target="_blank"
@@ -120,14 +128,13 @@
             </v-card-item>
 
             <v-card-actions class="px-4 pt-0">
-              <v-btn size="small" variant="text" :disabled="status.busy" @click="detect(p.name)">Détecter</v-btn>
-              <v-btn size="small" variant="text" :disabled="status.busy" @click="run(p.name)">Réclamer</v-btn>
+              <v-btn size="small" variant="text" @click="detect(p.name)">Détecter</v-btn>
+              <v-btn size="small" variant="text" @click="run(p.name)">Réclamer</v-btn>
               <v-spacer></v-spacer>
               <v-btn size="small" variant="text" icon="mdi-cookie-outline"
-                     :disabled="status.busy" title="Importer des cookies"
-                     @click="openCookies(p)"></v-btn>
+                     title="Importer des cookies" @click="openCookies(p)"></v-btn>
               <v-btn size="small" variant="tonal" prepend-icon="mdi-monitor-lock"
-                     :disabled="status.busy" @click="login(p.name)">Connexion</v-btn>
+                     :loading="logging === p.name" @click="login(p.name)">Connexion</v-btn>
             </v-card-actions>
 
             <v-divider></v-divider>
@@ -183,7 +190,7 @@
               </v-btn>
               <v-btn v-if="keyTab === 'actives'" size="small" variant="tonal" class="mr-3"
                      prepend-icon="mdi-key-arrow-right"
-                     :disabled="status.busy || !status.pendingKeys" @click="redeemKeys()">
+                     :disabled="!status.pendingKeys" @click="redeemKeys()">
                 Activer ({{ status.pendingKeys || 0 }})
               </v-btn>
             </v-toolbar>
@@ -430,6 +437,19 @@
             variant="outlined" density="compact"></v-text-field></v-col>
           <v-col cols="12" md="6"><v-text-field v-model="set.legacyEmail" :disabled="isForced('legacyEmail')" :hint="forcedHint('legacyEmail')" persistent-hint label="E-mail Legacy Games"
             variant="outlined" density="compact" hide-details></v-text-field></v-col>
+          <!-- Rattrapage pour les offres Steam très courtes, que la recherche
+               du store ne montre pas toujours. -->
+          <v-col cols="12" md="6"><v-text-field v-model="set.steamExtraApps"
+            label="Jeux Steam à surveiller (ids ou URLs)" variant="outlined" density="compact"
+            placeholder="207610, https://store.steampowered.com/app/214340/"
+            :disabled="isForced('steamExtraApps')"
+            :hint="forcedHint('steamExtraApps') || 'Séparés par des virgules. Seuls ceux réellement offerts (-100 %) sont réclamés : un jeu gratuit en permanence est ignoré.'"
+            persistent-hint></v-text-field></v-col>
+          <v-col cols="12" md="6"><v-text-field v-model="set.steamExtraSubids"
+            label="Packages Steam à activer (subids)" variant="outlined" density="compact"
+            :disabled="isForced('steamExtraSubids')"
+            :hint="forcedHint('steamExtraSubids') || 'Séparés par des virgules, activés sans vérification'"
+            persistent-hint></v-text-field></v-col>
         </v-row>
         <v-switch v-model="set.headless" color="primary" density="compact"
                   :disabled="isForced('headless')"
@@ -508,6 +528,10 @@ const app = Vue.createApp({
       { key: 'captcha', label: 'Demande de captcha (lien de déblocage)' },
       { key: 'available', label: 'Liste des jeux disponibles' },
     ],
+    // Jeton / provider dont on attend l'ouverture de session : seul ce
+    // bouton-là tourne, le reste de l'interface continue de répondre.
+    unlocking: null,
+    logging: null,
     cookieOpen: false,
     cookieProvider: {},
     cookieText: '',
@@ -557,12 +581,24 @@ const app = Vue.createApp({
     },
 
     busyLabel() {
-      const what = this.status.current && this.status.current.what;
-      return what ? what.replace('login:', 'connexion ') : 'en cours';
+      return this.taskLabel(this.status.current && this.status.current.what) || 'en cours';
+    },
+
+    queue() {
+      return this.status.queue || [];
     },
   },
 
   methods: {
+    // « run:steam », « detect », « login:epic » → libellé lisible.
+    taskLabel(what) {
+      if (!what) return '';
+      const [kind, provider] = String(what).split(':');
+      const label = { run: 'claim', detect: 'détection', login: 'connexion', redeem: 'activation des clés',
+                      'check-logins': 'vérification des sessions' }[kind] || kind;
+      return provider ? `${label} ${this.providerLabel(provider)}` : label;
+    },
+
     offers: (p) => (p.detected && p.detected.offers) || [],
     date: (s) => new Date(s).toLocaleDateString('fr-FR'),
     datetime: (s) => new Date(s).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }),
@@ -669,7 +705,14 @@ const app = Vue.createApp({
     async openSettings() {
       const r = await api('/api/settings');
       this.setForced = r.forced || {};
-      this.set = { ...r.settings, notifyEvents: [...(r.settings.notifyEvents || [])] };
+      // Les listes se saisissent en texte séparé par des virgules ; le serveur
+      // les redécoupe. Seules les catégories de notification restent un select.
+      this.set = {
+        ...r.settings,
+        notifyEvents: [...(r.settings.notifyEvents || [])],
+        steamExtraApps: (r.settings.steamExtraApps || []).join(', '),
+        steamExtraSubids: (r.settings.steamExtraSubids || []).join(', '),
+      };
       this.setAvailable = r.available || [];
       this.setOpen = true;
     },
@@ -709,6 +752,7 @@ const app = Vue.createApp({
       captcha: 'un captcha bloque la navigation',
       'login-required': 'session expirée, reconnexion nécessaire',
       manual: 'action manuelle nécessaire',
+      unknown: 'une vérification est nécessaire',
     }[reason] || reason),
 
     // Ouvre la modale VNC pilotée par le jeton : « C'est débloqué » relance
@@ -750,7 +794,9 @@ const app = Vue.createApp({
     },
 
     async unlock(a) {
+      this.unlocking = a.token;
       const r = await api(`/api/unlock/${a.token}/start`, {});
+      this.unlocking = null;
       if (r.error) return this.toast(r.error, 'error');
       this.unlockToken = a.token;
       this.vncOwned = true;
@@ -798,19 +844,27 @@ const app = Vue.createApp({
     },
 
     async detect(provider) {
-      await api('/api/detect', provider ? { provider } : {});
-      this.toast(provider ? `Détection ${provider}…` : 'Détection en cours…');
+      const r = await api('/api/detect', provider ? { provider } : {});
+      this.toast(this.startedLabel(r, provider ? `Détection ${provider}…` : 'Détection en cours…'));
       this.refresh();
     },
 
     async run(provider) {
-      await api('/api/run', provider ? { provider } : {});
-      this.toast(provider ? `Claim ${provider}…` : 'Claim en cours…');
+      const r = await api('/api/run', provider ? { provider } : {});
+      this.toast(this.startedLabel(r, provider ? `Claim ${provider}…` : 'Claim en cours…'));
       this.refresh();
     },
 
+    // Une demande faite pendant une autre tâche n'est plus refusée : elle
+    // attend son tour, et on le dit.
+    startedLabel(r, running) {
+      return r.queued ? 'Mis en file — démarrera après la tâche en cours.' : running;
+    },
+
     async login(provider) {
+      this.logging = provider;
       const r = await api('/api/login/start', { provider });
+      this.logging = null;
       if (r.error) return this.toast(r.error, 'error');
       this.vncOwned = true;
       this.openVnc(r.label);

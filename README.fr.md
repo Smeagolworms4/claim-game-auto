@@ -13,6 +13,8 @@ interface web pour voir ce qui est dispo et un VNC intégré pour les connexions
 [![Image Size](https://img.shields.io/docker/image-size/smeagolworms4/claim-game-auto/latest)](https://hub.docker.com/r/smeagolworms4/claim-game-auto)
 ![providers](https://img.shields.io/badge/stores-epic%20%7C%20steam%20%7C%20gog%20%7C%20prime-6ee7a8)
 
+Nouveautés de chaque version : [CHANGELOG.md](CHANGELOG.md).
+
 ## Ce que ça fait
 
 - **Détecte** les jeux gratuits en cours sur les 4 stores (fonctionne même sans être connecté).
@@ -160,6 +162,8 @@ Tout se passe dans `.env` (voir `.env.example`). Les réglages qui comptent :
 | `AUTO_REDEEM_KEYS` | `true` | Activer les clés Prime sur le store partenaire après un run |
 | `LEGACY_EMAIL` | vide | E-mail pour les activations Legacy Games |
 | `STEAM_EXTRA_SUBIDS` | vide | Packages Steam à activer en plus |
+| `STEAM_EXTRA_APPS` | vide | Jeux Steam à surveiller en plus (ids ou URLs) |
+| `CLAIM_TIMEOUT` | `180` | Secondes accordées au claim d'un jeu avant de le déclarer « à faire à la main » |
 | `DISCORD_WEBHOOK`, `TELEGRAM_*`, `NTFY_TOPIC` | vide | Notifications |
 
 > **Un seul navigateur pour tous les stores** : Chromium. Passer de `chromium` à `chrome`
@@ -192,6 +196,10 @@ Canaux : Discord, Slack, Telegram, ntfy, **SMS via l'API Free Mobile**, et un
 **webhook générique** au gabarit libre (`{{title}}` / `{{text}}`) pour brancher
 Gotify, Home Assistant, une passerelle SMS, etc.
 
+Les messages ne contiennent **qu'un seul lien : celui de l'interface**. Une liste de
+liens boutique jeu par jeu était pénible à exploiter depuis un téléphone — on ouvre
+claim-auto, et de là chaque jeu a son lien, son statut et son bouton de déblocage.
+
 La notification `captcha` contient un **lien à usage unique** (`PUBLIC_URL/unlock/<jeton>`) :
 l'ouvrir démarre le VNC sur le bon store, affiche le navigateur, et le bouton
 « C'est débloqué » referme la session **et relance le claim de ce store**. Le lien porte
@@ -206,7 +214,7 @@ src/
   browser.js          contextes Playwright persistants (un profil par store)
   login.js            sessions de connexion manuelles (navigateur visible)
   vnc.js              Xvfb / x11vnc / noVNC, démarrés à la demande
-  lock.js             un seul navigateur à la fois
+  lock.js             un seul navigateur à la fois, les autres font la queue
   state.js            jeux déjà réclamés + historique
   notify.js           Discord / Telegram / ntfy
   providers/          un handler séparé par store
@@ -268,7 +276,7 @@ en clair dans l'interface.
 | Store | Détection | Claim |
 |---|---|---|
 | **Epic** | API publique `freeGamesPromotions` (offre à -100 % *et* prix effectif à 0) | Page produit → `Obtenir` → iframe de commande → `Commander` |
-| **Steam** | Recherche `maxprice=free&specials=1` (promos « à conserver ») | Formulaire `addfreelicense` de la page du jeu |
+| **Steam** | Recherche `maxprice=free&specials=1` (promos « à conserver »), prix recoupé via `appdetails` : seul un jeu payant affiché à -100 % compte, un free-to-play n'a rien à réclamer | Formulaire `addfreelicense` de la page du jeu |
 | **GOG** | Bannière `#giveaway` de la home | Endpoint `/giveaway/claim` (JSON) |
 | **Prime / Luna** | `gaming.amazon.com`, onglet *Games* (+ *In-game loot* en option) | Bouton `Claim` de la page de l'offre ; la clé éventuelle est loguée et notifiée |
 

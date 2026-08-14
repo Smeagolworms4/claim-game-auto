@@ -172,11 +172,12 @@ export function formatReport(results) {
     if (r.claimed.length) lines.push(`${head} — ${r.claimed.map((g) => `✅ ${g.title}`).join(', ')}`);
     else lines.push(`${head} — rien de nouveau (${r.seen} offre(s) vues)`);
 
-    // Ce qui n'a pas pu être pris automatiquement : on donne le lien pour le
-    // faire à la main.
+    // Ce qui n'a pas pu être pris automatiquement. Pas de lien boutique ici :
+    // la notification renvoie vers l'interface, qui a le lien du jeu, le
+    // bouton de déblocage et la capture d'écran.
     for (const o of r.offers || []) {
       if (!['captcha', 'manual', 'unknown', 'error'].includes(o.status)) continue;
-      lines.push(`   ⚠️ ${o.title} (${o.status}) — à réclamer à la main : ${o.url}`);
+      lines.push(`   ⚠️ ${o.title} (${o.status}) — à reprendre dans l'interface`);
     }
   }
 

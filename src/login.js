@@ -2,7 +2,8 @@ import { config } from './config.js';
 import { makeLogger } from './logger.js';
 import { launchContext, newPage } from './browser.js';
 import { getProvider } from './providers/index.js';
-import { acquire, release } from './lock.js';
+import { acquireWhenFree, release, isBusy, current } from './lock.js';
+import { cancel as cancelRun } from './runner.js';
 import * as vnc from './vnc.js';
 
 const log = makeLogger('login');
@@ -30,7 +31,15 @@ export async function start(name, { url = null, entry = null } = {}) {
   if (!provider) throw new Error(`provider inconnu: ${name}`);
   if (session) throw new Error(`session déjà ouverte pour ${session.provider}`);
 
-  const done = acquire(`login:${name}`);
+  // Prendre la main est prioritaire : si un passage tourne (et c'est le cas
+  // typique — c'est lui qui s'est fait bloquer par un captcha), on l'interrompt
+  // au lieu de répondre « occupé ». Sans ça, le lien de déblocage était
+  // inutilisable précisément au moment où il servait.
+  if (isBusy()) {
+    log.info(`interruption de « ${current()?.what} » pour ouvrir la session ${name}`);
+    cancelRun();
+  }
+  const done = await acquireWhenFree(`login:${name}`, { timeout: 90_000 });
   try {
     await vnc.start();
     const context = await launchContext(name, { headless: false });

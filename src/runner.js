@@ -5,10 +5,55 @@ import { withContext, newPage, screenshot } from './browser.js';
 import { getProvider } from './providers/index.js';
 import * as state from './state.js';
 import { notifyEvent, formatReport } from './notify.js';
-import { withLock, isBusy as lockIsBusy } from './lock.js';
+import { withLock, isBusy as lockIsBusy, isScheduled } from './lock.js';
 import * as attention from './attention.js';
 
 const log = makeLogger('runner');
+
+/**
+ * Une étape qui ne rend jamais la main (popup inattendue, modale de tunnel
+ * d'achat, page qui ne se charge pas) bloquait tout le passage : les jeux
+ * suivants et les autres stores n'étaient jamais tentés. On borne donc chaque
+ * étape dans le temps ; le dépassement est traité comme un blocage à lever à
+ * la main, pas comme une panne.
+ */
+class Timeout extends Error {}
+
+async function withTimeout(promise, ms, label) {
+  let timer = null;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Timeout(`${label} : aucune réponse après ${Math.round(ms / 1000)} s`)),
+          ms,
+        );
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Repart d'une page neuve. Indispensable après un blocage : Epic laisse son
+ * tunnel d'achat (iframe + modale) ouvert par-dessus la page, et l'offre
+ * suivante héritait de cet écran — un seul jeu coincé emportait tous les
+ * autres. Fermer la page annule aussi l'action Playwright encore en vol.
+ */
+async function resetPage(context, page) {
+  try {
+    await page?.close().catch(() => {});
+    // Le tunnel Epic ouvre parfois une popup : on ne laisse rien derrière.
+    for (const other of context.pages()) await other.close().catch(() => {});
+    return await newPage(context);
+  } catch (err) {
+    // Contexte déjà fermé (annulation) : la boucle s'arrêtera juste après.
+    log.debug('page non réinitialisée:', err.message);
+    return page;
+  }
+}
 
 export const events = new EventEmitter();
 
@@ -28,6 +73,9 @@ export function cancel() {
 export const isCancelled = () => cancelled;
 
 const CLAIMED_STATUSES = new Set(['claimed']);
+// Résultats qui demandent un humain : capture d'écran, demande d'intervention,
+// et page remise à zéro avant le jeu suivant.
+const BLOCKED_STATUSES = new Set(['captcha', 'manual', 'unknown']);
 
 /**
  * Passe sur un provider : détecte les offres, et les réclame si claim=true.
@@ -43,11 +91,11 @@ async function runProvider(name, { claim = true } = {}) {
 
   return withContext(name, async (context) => {
     currentContext = context;
-    const page = await newPage(context);
+    let page = await newPage(context);
     const result = { provider: name, label: provider.label, status: 'ok', offers: [], claimed: [], seen: 0 };
 
     try {
-      const logged = await provider.isLoggedIn(page);
+      const logged = await withTimeout(provider.isLoggedIn(page), config.stepTimeout, 'vérification de session');
       result.loggedIn = logged;
       if (!logged) plog.warn("non connecté — login requis via l'interface web (VNC)");
 
@@ -55,7 +103,7 @@ async function runProvider(name, { claim = true } = {}) {
       // toujours ce qu'on peut, on ne bloque que le claim.
       let offers = [];
       try {
-        offers = await provider.list(page);
+        offers = await withTimeout(provider.list(page), config.stepTimeout, 'détection des offres');
       } catch (err) {
         if (!logged) return { ...result, status: 'skipped', reason: 'non connecté' };
         throw err;
@@ -89,7 +137,11 @@ async function runProvider(name, { claim = true } = {}) {
 
         try {
           plog.info('claim:', offer.title);
-          const res = await provider.claim(page, offer);
+          const res = await withTimeout(
+            provider.claim(page, offer),
+            config.claimTimeout,
+            `claim de « ${offer.title} »`,
+          );
           entry.status = res.status;
           entry.message = res.message;
           if (res.code) entry.code = res.code;
@@ -127,10 +179,10 @@ async function runProvider(name, { claim = true } = {}) {
             plog.info('déjà dans la bibliothèque:', offer.title);
           } else {
             plog.warn(`${offer.title} → ${res.status}${res.message ? ` (${res.message})` : ''}`);
-            if (['captcha', 'unknown', 'manual'].includes(res.status)) {
+            if (BLOCKED_STATUSES.has(res.status)) {
               entry.screenshot = await screenshot(page, name, res.status);
-            }
-            if (['captcha', 'manual'].includes(res.status)) {
+              // « unknown » compte aussi : chez Epic c'est le symptôme d'une
+              // modale ou d'un hCaptcha muet, et personne n'était prévenu.
               await attention
                 .request(
                   name,
@@ -139,21 +191,35 @@ async function runProvider(name, { claim = true } = {}) {
                   offer.url,
                 )
                 .catch((err) => plog.warn(err.message));
+              // L'écran resté ouvert n'a rien à faire sur l'offre suivante.
+              page = await resetPage(context, page);
             }
           }
         } catch (err) {
-          entry.status = 'error';
+          // Un dépassement de délai n'est pas une panne : c'est un écran qui
+          // attend un humain. On le signale comme tel et on passe au jeu
+          // suivant plutôt que d'immobiliser tout le passage.
+          const blocked = err instanceof Timeout;
+          entry.status = blocked ? 'manual' : 'error';
           entry.message = err.message;
-          entry.screenshot = await screenshot(page, name, 'error');
+          entry.screenshot = await screenshot(page, name, entry.status);
           events.emit('offer', { provider: name, entry });
           await state.addHistory({
             provider: name,
             title: offer.title,
             url: offer.url,
-            status: 'error',
+            status: entry.status,
             message: err.message,
           });
-          plog.error('échec claim', offer.title, '→', err.message);
+          if (blocked) {
+            plog.warn('claim bloqué', offer.title, '→', err.message);
+            await attention
+              .request(name, 'manual', `${offer.title} — ${err.message}`, offer.url)
+              .catch((e) => plog.warn(e.message));
+          } else {
+            plog.error('échec claim', offer.title, '→', err.message);
+          }
+          page = await resetPage(context, page);
           continue;
         }
         events.emit('offer', { provider: name, entry });
@@ -222,7 +288,11 @@ async function redeemKey(key) {
 
       // On passe la clé entière : certains stores ont besoin de son lien
       // d'activation propre (Legacy Games a une page promo par jeu).
-      const res = await target.addKey(page, key.code, key);
+      const res = await withTimeout(
+        target.addKey(page, key.code, key),
+        config.claimTimeout,
+        `activation de « ${key.title} »`,
+      );
       const done = ['claimed', 'owned'].includes(res.status);
       await state.updateKey(key.code, {
         status: done ? 'redeemed' : res.status === 'dry-run' ? 'pending' : res.status,
@@ -289,8 +359,16 @@ export async function redeemPendingKeys({ lock = true } = {}) {
 /** Run complet sur tous les providers configurés. */
 export async function runAll({ claim = true, only = null } = {}) {
   const names = (only ? [only] : config.providers).filter(Boolean);
+  const what = `${claim ? 'run' : 'detect'}${only ? `:${only}` : ''}`;
 
-  return withLock(claim ? 'run' : 'detect', async () => {
+  // Le verrou fait la queue : un clic pendant une autre tâche part juste
+  // ensuite. Inutile en revanche d'empiler deux fois le même travail.
+  if (isScheduled(what)) {
+    log.info(`${what} déjà en cours ou en file — demande ignorée`);
+    return { results: [], report: { claimed: 0, errors: 0, body: 'déjà planifié' }, skipped: true };
+  }
+
+  return withLock(what, async () => {
     cancelled = false;
     log.info(`démarrage (${claim ? 'claim' : 'détection'}) :`, names.join(', '));
     const results = [];
@@ -307,8 +385,9 @@ export async function runAll({ claim = true, only = null } = {}) {
     }
 
     // Les clés récoltées pendant le run sont activées dans la foulée, sur le
-    // store cible (on est déjà sous le verrou, d'où lock: false).
-    if (claim && config.autoRedeemKeys) {
+    // store cible (on est déjà sous le verrou, d'où lock: false). Après une
+    // annulation on rend la main tout de suite : quelqu'un attend le navigateur.
+    if (claim && config.autoRedeemKeys && !cancelled) {
       await redeemPendingKeys({ lock: false }).catch((err) => log.warn('activation clés:', err.message));
     }
 
@@ -319,13 +398,16 @@ export async function runAll({ claim = true, only = null } = {}) {
     if (claim) {
       // Deux catégories distinctes : le compte rendu du claim, et l'échec.
       if (report.errors > 0) {
-        await notifyEvent('failure', `⚠️ claim-auto — ${report.errors} échec(s)`, report.body);
+        await notifyEvent('failure', `⚠️ claim-auto — ${report.errors} échec(s)`, withAppLink(report.body), {
+          click: attention.appUrl(),
+        });
       }
       if (report.claimed > 0 || config.notifyOnNothing) {
         await notifyEvent(
           'claim',
           report.claimed ? `🎮 ${report.claimed} jeu(x) réclamé(s)` : 'claim-auto — rapport',
-          report.body,
+          withAppLink(report.body),
+          { click: attention.appUrl() },
         );
       }
       await notifyAvailable(results);
@@ -333,6 +415,16 @@ export async function runAll({ claim = true, only = null } = {}) {
     events.emit('run', { results, report });
     return { results, report };
   });
+}
+
+/**
+ * Un seul lien dans les notifications : celui de l'interface. Une liste de
+ * liens boutique par jeu était pénible à exploiter depuis un téléphone — on
+ * ouvre l'appli, et de là les liens utiles sont à un clic.
+ */
+function withAppLink(body) {
+  const link = attention.appUrl();
+  return link ? `${body}\n\nOuvrir claim-auto : ${link}` : body;
 }
 
 /**
@@ -345,10 +437,12 @@ async function notifyAvailable(results) {
     const fresh = (r.offers || []).filter((o) => !o.claimedBefore && o.status !== 'owned');
     if (!fresh.length) continue;
     lines.push(`${(r.label || r.provider).toUpperCase()}`);
-    for (const o of fresh) lines.push(`  · ${o.title} — ${o.url}`);
+    for (const o of fresh) lines.push(`  · ${o.title}`);
   }
   if (!lines.length) return;
-  await notifyEvent('available', '🎁 Jeux gratuits disponibles', lines.join('\n'));
+  await notifyEvent('available', '🎁 Jeux gratuits disponibles', withAppLink(lines.join('\n')), {
+    click: attention.appUrl(),
+  });
 }
 
 /** Détection seule, pour alimenter l'interface web. */

@@ -59,9 +59,13 @@ export async function resolve(token) {
 // a été jointe la dernière fois. Un chemin relatif ne sert à rien dans une
 // notification reçue sur un téléphone.
 export const urlFor = (token) => {
-  const base = config.publicUrl || lastOrigin();
+  const base = appUrl();
   return base ? `${base}/unlock/${token}` : `/unlock/${token}`;
 };
+
+// Lien vers l'interface elle-même : c'est ce qu'on met dans les notifications
+// plutôt qu'un lien par jeu, pour n'avoir qu'un point d'entrée à ouvrir.
+export const appUrl = () => config.publicUrl || lastOrigin();
 
 // Injecté par le serveur web pour éviter une dépendance circulaire.
 let originGetter = () => null;
@@ -78,12 +82,21 @@ const lastOrigin = () => {
 
 /**
  * Crée (ou réutilise) une demande pour un store et notifie l'utilisateur.
- * Une seule demande active par store, pour ne pas spammer à chaque run.
+ *
+ * Le dédoublonnage porte sur le couple store + motif, et non sur le seul
+ * store : une session expirée en début de run masquait sinon le captcha
+ * rencontré juste après, et aucune notification ne partait pour ce dernier.
  */
 export async function request(provider, reason, details = '', url = null) {
-  const existing = (await pending()).find((r) => r.provider === provider);
+  const existing = (await pending()).find((r) => r.provider === provider && r.reason === reason);
   if (existing) {
-    log.debug(`demande déjà en attente pour ${provider}`);
+    // Le motif est le même, mais le jeu concerné peut avoir changé : on garde
+    // la demande (pas de spam) en rafraîchissant ce qu'elle décrit.
+    if ((details && details !== existing.details) || (url && url !== existing.url)) {
+      const { token, ...rest } = existing;
+      await state.saveAttention(token, { ...rest, details: details || rest.details, url: url || rest.url });
+    }
+    log.debug(`demande déjà en attente pour ${provider} (${reason})`);
     return existing;
   }
 

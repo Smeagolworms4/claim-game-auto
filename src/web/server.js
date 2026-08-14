@@ -137,6 +137,9 @@ async function handleApi(req, res, url) {
       return json(res, 200, {
         busy: lock.isBusy(),
         current: lock.current(),
+        // Ce qui attend son tour : l'interface l'affiche au lieu de griser ses
+        // boutons, puisqu'une action demandée pendant une autre part ensuite.
+        queue: lock.waiting(),
         providers: config.providers.map((n) => ({
           name: n,
           label: providers[n]?.label || n,
@@ -301,14 +304,18 @@ async function handleApi(req, res, url) {
 
     case 'POST /api/detect': {
       const { provider } = await readBody(req);
+      // Occupé *avant* de lancer : sinon la tâche se voit elle-même et
+      // l'interface annonce une mise en file alors qu'elle vient de démarrer.
+      const queued = lock.isBusy();
       detectAll(provider || null).catch((err) => log.error('détection:', err.message));
-      return json(res, 202, { started: true });
+      return json(res, 202, { started: true, queued });
     }
 
     case 'POST /api/run': {
       const { provider } = await readBody(req);
+      const queued = lock.isBusy();
       runAll({ claim: true, only: provider || null }).catch((err) => log.error('run:', err.message));
-      return json(res, 202, { started: true });
+      return json(res, 202, { started: true, queued });
     }
 
     case 'POST /api/login/start': {
@@ -364,7 +371,7 @@ async function handleApi(req, res, url) {
         send('progress', { provider, title: entry.title, status: entry.status, code: entry.code });
       const onListed = ({ provider }) => send('progress', { provider, listed: true });
       const onRun = (r) => send('run', { claimed: r.report.claimed, errors: r.report.errors });
-      const onLock = (l) => send('lock', l || {});
+      const onLock = (l, queued) => send('lock', { ...(l || {}), queue: queued || [] });
       logEvents.on('line', onLine);
       runnerEvents.on('offer', onOffer);
       runnerEvents.on('listed', onListed);
