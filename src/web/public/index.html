@@ -4,6 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>claim-auto</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32" />
+<link rel="icon" href="/icon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
+<meta name="theme-color" content="#0f1216" />
 <link rel="stylesheet" href="/vendor/css/materialdesignicons.min.css" />
 <link rel="stylesheet" href="/vendor/vuetify.css" />
 <style>
@@ -22,7 +27,8 @@
 <div id="app">
 <v-app>
   <v-app-bar density="comfortable" color="surface" flat border>
-    <v-app-bar-title>
+    <v-img src="/icon.svg" alt="" width="28" height="28" class="ml-4 flex-grow-0"></v-img>
+    <v-app-bar-title class="ml-3">
       <span class="font-weight-bold">claim</span><span class="text-primary font-weight-bold">-auto</span>
     </v-app-bar-title>
 

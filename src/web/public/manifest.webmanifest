@@ -1,0 +1,14 @@
+{
+  "name": "claim-auto",
+  "short_name": "claim-auto",
+  "description": "Claim automatique des jeux gratuits Epic / Steam / GOG / Prime Gaming",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f1216",
+  "theme_color": "#6ee7a8",
+  "icons": [
+    { "src": "/icon.svg", "type": "image/svg+xml", "sizes": "any", "purpose": "any" },
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512" }
+  ]
+}

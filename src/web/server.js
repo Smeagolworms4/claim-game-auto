@@ -457,6 +457,8 @@ const MIME = {
   '.json': 'application/json',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.webmanifest': 'application/manifest+json',
   '.woff2': 'font/woff2',
   '.woff': 'font/woff',
   '.ttf': 'font/ttf',
@@ -489,7 +491,10 @@ async function serveStatic(res, urlPath) {
   try {
     const data = await fs.readFile(full);
     const type = MIME[path.extname(full)] || 'application/octet-stream';
-    res.writeHead(200, { 'content-type': `${type}; charset=utf-8` });
+    // Le charset ne vaut que pour le texte : l'ajouter aux images gêne certains
+    // clients (favicon notamment).
+    const isText = /^text\/|json$/.test(type);
+    res.writeHead(200, { 'content-type': isText ? `${type}; charset=utf-8` : type });
     res.end(data);
   } catch {
     res.writeHead(404).end('Not found');

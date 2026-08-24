@@ -1,3 +1,5 @@
+<img src="src/web/public/icon-192.png" width="72" align="left" alt="" hspace="12" />
+
 # claim-auto
 
 [!["Buy Me A Coffee"](https://raw.githubusercontent.com/Smeagolworms4/donate-assets/master/coffee.png)](https://www.buymeacoffee.com/smeagolworms4)
