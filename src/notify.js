@@ -1,6 +1,7 @@
 import { config } from './config.js';
 import nodemailer from 'nodemailer';
 import { makeLogger } from './logger.js';
+import { t } from './i18n.js';
 import * as state from './state.js';
 
 const log = makeLogger('notify');
@@ -83,7 +84,9 @@ const channels = [
         from: config.smtpFrom || config.smtpUser || `claim-auto@${config.smtpHost}`,
         to: config.smtpTo,
         subject: title,
-        text: config.publicUrl ? `${text}\n\nInterface : ${config.publicUrl}` : text,
+        text: config.publicUrl
+          ? `${text}\n\n${t('notify.email.interface', { url: config.publicUrl })}`
+          : text,
       });
     },
   },
@@ -110,7 +113,7 @@ const channels = [
 /** Notifie seulement si la catégorie est activée (NOTIFY_EVENTS). */
 export async function notifyEvent(kind, title, text, opts = {}) {
   if (!config.notifyEvents.includes(kind)) {
-    log.debug(`notification ${kind} désactivée`);
+    log.debug(t('log.notify.disabled', { kind }));
     return;
   }
   return notify(title, text, opts);
@@ -128,7 +131,7 @@ export async function notify(title, text, opts = {}) {
         .send(title, text, opts)
         .then(() => sent.push(c.name))
         .catch((err) => {
-          log.warn(`échec notification ${c.name}:`, err.message);
+          log.warn(t('log.notify.channelFailed', { channel: c.name, error: err.message }));
           failed.push({ channel: c.name, error: err.message });
         }),
     ),
@@ -139,10 +142,14 @@ export async function notify(title, text, opts = {}) {
     .addHistory({
       provider: 'notification',
       title,
-      status: failed.length ? (sent.length ? 'partiel' : 'error') : 'envoyée',
+      status: failed.length ? (sent.length ? 'partial' : 'error') : 'sent',
       message: [
-        sent.length ? `envoyée sur ${sent.join(', ')}` : null,
-        failed.length ? `échec ${failed.map((f) => `${f.channel} (${f.error})`).join(', ')}` : null,
+        sent.length ? t('notify.history.sent', { channels: sent.join(', ') }) : null,
+        failed.length
+          ? t('notify.history.failed', {
+              details: failed.map((f) => `${f.channel} (${f.error})`).join(', '),
+            })
+          : null,
       ]
         .filter(Boolean)
         .join(' — '),
@@ -160,26 +167,32 @@ export function formatReport(results) {
   for (const r of results) {
     const head = `${r.provider.toUpperCase()}`;
     if (r.status === 'skipped') {
-      lines.push(`${head} — ignoré (${r.reason})`);
+      lines.push(t('notify.report.skipped', { head, reason: r.reason }));
       continue;
     }
     if (r.status === 'error') {
       errors += 1;
-      lines.push(`${head} — ERREUR: ${r.error}`);
+      lines.push(t('notify.report.error', { head, error: r.error }));
       continue;
     }
     claimed += r.claimed.length;
-    if (r.claimed.length) lines.push(`${head} — ${r.claimed.map((g) => `✅ ${g.title}`).join(', ')}`);
-    else lines.push(`${head} — rien de nouveau (${r.seen} offre(s) vues)`);
+    if (r.claimed.length) {
+      lines.push(t('notify.report.claimed', {
+        head,
+        list: r.claimed.map((g) => `✅ ${g.title}`).join(', '),
+      }));
+    } else {
+      lines.push(t('notify.report.nothing', { head, count: r.seen }));
+    }
 
     // Ce qui n'a pas pu être pris automatiquement. Pas de lien boutique ici :
     // la notification renvoie vers l'interface, qui a le lien du jeu, le
     // bouton de déblocage et la capture d'écran.
     for (const o of r.offers || []) {
       if (!['captcha', 'manual', 'unknown', 'error'].includes(o.status)) continue;
-      lines.push(`   ⚠️ ${o.title} (${o.status}) — à reprendre dans l'interface`);
+      lines.push(t('notify.report.blocked', { title: o.title, status: t(`status.${o.status}`) }));
     }
   }
 
-  return { claimed, errors, body: lines.join('\n') || 'Aucun provider exécuté.' };
+  return { claimed, errors, body: lines.join('\n') || t('notify.report.empty') };
 }

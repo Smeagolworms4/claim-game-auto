@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { config } from './config.js';
 import { makeLogger } from './logger.js';
+import { t } from './i18n.js';
 import { withContext, newPage, screenshot } from './browser.js';
 import { getProvider } from './providers/index.js';
 import * as state from './state.js';
@@ -26,7 +27,7 @@ async function withTimeout(promise, ms, label) {
       promise,
       new Promise((_, reject) => {
         timer = setTimeout(
-          () => reject(new Timeout(`${label} : aucune réponse après ${Math.round(ms / 1000)} s`)),
+          () => reject(new Timeout(t('error.timeout', { label, seconds: Math.round(ms / 1000) }))),
           ms,
         );
       }),
@@ -50,7 +51,7 @@ async function resetPage(context, page) {
     return await newPage(context);
   } catch (err) {
     // Contexte déjà fermé (annulation) : la boucle s'arrêtera juste après.
-    log.debug('page non réinitialisée:', err.message);
+    log.debug(t('log.runner.pageResetFailed', { error: err.message }));
     return page;
   }
 }
@@ -63,9 +64,9 @@ let cancelled = false;
 let currentContext = null;
 
 export function cancel() {
-  if (!currentContext && !lockIsBusy()) return { cancelled: false, reason: 'rien en cours' };
+  if (!currentContext && !lockIsBusy()) return { cancelled: false, reason: t('runner.nothingRunning') };
   cancelled = true;
-  log.warn('annulation demandée');
+  log.warn(t('log.runner.cancelRequested'));
   currentContext?.close().catch(() => {});
   return { cancelled: true };
 }
@@ -82,10 +83,10 @@ const BLOCKED_STATUSES = new Set(['captcha', 'manual', 'unknown']);
  */
 async function runProvider(name, { claim = true } = {}) {
   const provider = getProvider(name);
-  if (!provider) return { provider: name, status: 'error', error: 'provider inconnu' };
+  if (!provider) return { provider: name, status: 'error', error: t('runner.unknownProvider') };
   // Un handler d'activation seule (Legacy Games) n'a rien à lister.
   if (typeof provider.list !== 'function') {
-    return { provider: name, label: provider.label, status: 'skipped', reason: 'activation de clés uniquement' };
+    return { provider: name, label: provider.label, status: 'skipped', reason: t('runner.keysOnly') };
   }
   const plog = log.child(name);
 
@@ -95,34 +96,38 @@ async function runProvider(name, { claim = true } = {}) {
     const result = { provider: name, label: provider.label, status: 'ok', offers: [], claimed: [], seen: 0 };
 
     try {
-      const logged = await withTimeout(provider.isLoggedIn(page), config.stepTimeout, 'vérification de session');
+      const logged = await withTimeout(
+        provider.isLoggedIn(page),
+        config.stepTimeout,
+        t('runner.step.session'),
+      );
       result.loggedIn = logged;
-      if (!logged) plog.warn("non connecté — login requis via l'interface web (VNC)");
+      if (!logged) plog.warn(t('log.runner.notLoggedIn'));
 
       // La détection reste utile sans session (Epic notamment) : on liste
       // toujours ce qu'on peut, on ne bloque que le claim.
       let offers = [];
       try {
-        offers = await withTimeout(provider.list(page), config.stepTimeout, 'détection des offres');
+        offers = await withTimeout(provider.list(page), config.stepTimeout, t('runner.step.detect'));
       } catch (err) {
-        if (!logged) return { ...result, status: 'skipped', reason: 'non connecté' };
+        if (!logged) return { ...result, status: 'skipped', reason: t('runner.notLoggedIn') };
         throw err;
       }
       result.seen = offers.length;
-      plog.info(`${offers.length} offre(s) détectée(s)`);
+      plog.info(t('log.runner.offersFound', { count: offers.length }));
       // L'interface peut afficher la liste sans attendre la fin du run.
       events.emit('listed', { provider: name, offers, loggedIn: logged });
 
       if (claim && !logged) {
         // On prévient l'utilisateur avec un lien qui ouvre le VNC sur ce store.
         await attention.request(name, 'login-required').catch((err) => plog.warn(err.message));
-        return { ...result, status: 'skipped', reason: 'non connecté' };
+        return { ...result, status: 'skipped', reason: t('runner.notLoggedIn') };
       }
 
       for (const offer of offers) {
         if (cancelled) {
-          plog.warn('annulé');
-          return { ...result, status: 'skipped', reason: 'annulé' };
+          plog.warn(t('log.runner.cancelled'));
+          return { ...result, status: 'skipped', reason: t('runner.cancelled') };
         }
         const already = await state.isClaimed(name, offer.id);
         const entry = { ...offer, claimedBefore: already };
@@ -130,17 +135,17 @@ async function runProvider(name, { claim = true } = {}) {
 
         if (!claim) continue;
         if (already) {
-          plog.debug('déjà réclamé:', offer.title);
+          plog.debug(t('log.runner.alreadyClaimed', { title: offer.title }));
           entry.status = 'owned';
           continue;
         }
 
         try {
-          plog.info('claim:', offer.title);
+          plog.info(t('log.runner.claiming', { title: offer.title }));
           const res = await withTimeout(
             provider.claim(page, offer),
             config.claimTimeout,
-            `claim de « ${offer.title} »`,
+            t('runner.step.claim', { title: offer.title }),
           );
           entry.status = res.status;
           entry.message = res.message;
@@ -173,12 +178,20 @@ async function runProvider(name, { claim = true } = {}) {
           if (CLAIMED_STATUSES.has(res.status)) {
             await state.markClaimed(name, offer.id, { title: offer.title, url: offer.url, code: res.code });
             result.claimed.push({ title: offer.title, url: offer.url, code: res.code });
-            plog.info('✅', offer.title);
+            plog.info(t('log.runner.claimedOk', { title: offer.title }));
           } else if (res.status === 'owned') {
             await state.markClaimed(name, offer.id, { title: offer.title, url: offer.url, owned: true });
-            plog.info('déjà dans la bibliothèque:', offer.title);
+            plog.info(t('log.runner.inLibrary', { title: offer.title }));
           } else {
-            plog.warn(`${offer.title} → ${res.status}${res.message ? ` (${res.message})` : ''}`);
+            plog.warn(
+              res.message
+                ? t('log.runner.offerStatusMessage', {
+                    title: offer.title,
+                    status: t(`status.${res.status}`),
+                    message: res.message,
+                  })
+                : t('log.runner.offerStatus', { title: offer.title, status: t(`status.${res.status}`) }),
+            );
             if (BLOCKED_STATUSES.has(res.status)) {
               entry.screenshot = await screenshot(page, name, res.status);
               // « unknown » compte aussi : chez Epic c'est le symptôme d'une
@@ -212,12 +225,12 @@ async function runProvider(name, { claim = true } = {}) {
             message: err.message,
           });
           if (blocked) {
-            plog.warn('claim bloqué', offer.title, '→', err.message);
+            plog.warn(t('log.runner.blocked', { title: offer.title, error: err.message }));
             await attention
               .request(name, 'manual', `${offer.title} — ${err.message}`, offer.url)
               .catch((e) => plog.warn(e.message));
           } else {
-            plog.error('échec claim', offer.title, '→', err.message);
+            plog.error(t('log.runner.claimFailed', { title: offer.title, error: err.message }));
           }
           page = await resetPage(context, page);
           continue;
@@ -226,7 +239,7 @@ async function runProvider(name, { claim = true } = {}) {
       }
       return result;
     } catch (err) {
-      if (cancelled) return { ...result, status: 'skipped', reason: 'annulé' };
+      if (cancelled) return { ...result, status: 'skipped', reason: t('runner.cancelled') };
       plog.error(err.message);
       await screenshot(page, name, 'fatal');
       return { ...result, status: 'error', error: err.message };
@@ -269,7 +282,9 @@ async function redeemKey(key) {
   if (!target || typeof target.addKey !== 'function') {
     await state.updateKey(key.code, {
       status: 'manual',
-      message: key.target ? `activation ${key.target} non automatisée` : 'store cible inconnu',
+      message: key.target
+        ? t('runner.key.notAutomated', { target: key.target })
+        : t('runner.key.unknownTarget'),
     });
     return { status: 'manual' };
   }
@@ -281,8 +296,11 @@ async function redeemKey(key) {
       // Les handlers d'activation seule (Legacy) n'ont pas de session : on les
       // laisse répondre eux-mêmes, leur message est plus précis.
       if (!target.redeemOnly && typeof target.isLoggedIn === 'function' && !(await target.isLoggedIn(page))) {
-        await state.updateKey(key.code, { status: 'pending', message: `connexion ${key.target} requise` });
-        klog.warn(`clé ${key.title} en attente : connexion ${key.target} requise`);
+        await state.updateKey(key.code, {
+          status: 'pending',
+          message: t('runner.key.loginRequired', { target: key.target }),
+        });
+        klog.warn(t('log.runner.keyPending', { title: key.title, target: key.target }));
         return { status: 'skipped' };
       }
 
@@ -291,7 +309,7 @@ async function redeemKey(key) {
       const res = await withTimeout(
         target.addKey(page, key.code, key),
         config.claimTimeout,
-        `activation de « ${key.title} »`,
+        t('runner.step.redeem', { title: key.title }),
       );
       const done = ['claimed', 'owned'].includes(res.status);
       await state.updateKey(key.code, {
@@ -305,29 +323,44 @@ async function redeemKey(key) {
         provider: key.target,
         title: key.title,
         status: res.status,
-        message: `activation clé${res.message ? ` — ${res.message}` : ''}`,
+        message: res.message
+          ? t('runner.key.historyEntryMessage', { message: res.message })
+          : t('runner.key.historyEntry'),
         code: key.code,
       });
       if (done) {
-        klog.info('🔑 clé activée:', key.title);
+        klog.info(t('log.runner.keyRedeemed', { title: key.title }));
       } else if (res.status === 'captcha') {
         // Notification + lien qui ouvre le VNC sur la page du code.
-        klog.warn(`captcha sur l'activation de ${key.title}`);
+        klog.warn(t('log.runner.keyCaptcha', { title: key.title }));
         await attention
-          .request(key.target, 'captcha', `activation de la clé ${key.title}`, res.url || redeemUrl(key.target, key.code))
+          .request(
+            key.target,
+            'captcha',
+            t('runner.key.attentionDetails', { title: key.title }),
+            res.url || redeemUrl(key.target, key.code),
+          )
           .catch((err) => klog.warn(err.message));
       } else {
-        klog.warn(`clé ${key.title} → ${res.status}${res.message ? ` (${res.message})` : ''}`);
+        klog.warn(
+          res.message
+            ? t('log.runner.keyStatusMessage', {
+                title: key.title,
+                status: t(`status.${res.status}`),
+                message: res.message,
+              })
+            : t('log.runner.keyStatus', { title: key.title, status: t(`status.${res.status}`) }),
+        );
         // Clé non activable automatiquement : on l'envoie avec le lien du store
         // pour pouvoir la coller à la main.
         await notifyEvent(
           'failure',
-          `🔑 Clé à activer à la main — ${key.title}`,
+          t('notify.key.title', { title: key.title }),
           [
-            `Store : ${key.target || 'inconnu'}`,
-            `Clé : ${key.code}`,
+            t('notify.key.store', { target: key.target || t('common.unknown') }),
+            t('notify.key.code', { code: key.code }),
             key.redeemUrl || redeemUrl(key.target, key.code)
-              ? `Activer en un clic : ${key.redeemUrl || redeemUrl(key.target, key.code)}`
+              ? t('notify.key.link', { url: key.redeemUrl || redeemUrl(key.target, key.code) })
               : '',
           ]
             .filter(Boolean)
@@ -337,7 +370,7 @@ async function redeemKey(key) {
       return res;
     } catch (err) {
       await state.updateKey(key.code, { status: 'error', message: err.message });
-      klog.error('activation clé:', err.message);
+      klog.error(t('log.runner.keyError', { error: err.message }));
       return { status: 'error', message: err.message };
     }
   });
@@ -348,7 +381,7 @@ export async function redeemPendingKeys({ lock = true } = {}) {
   const pending = await state.keys({ pendingOnly: true });
   if (!pending.length) return [];
   const work = async () => {
-    log.info(`${pending.length} clé(s) à activer`);
+    log.info(t('log.runner.keysToRedeem', { count: pending.length }));
     const out = [];
     for (const key of pending) out.push({ key, result: await redeemKey(key) });
     return out;
@@ -364,17 +397,24 @@ export async function runAll({ claim = true, only = null } = {}) {
   // Le verrou fait la queue : un clic pendant une autre tâche part juste
   // ensuite. Inutile en revanche d'empiler deux fois le même travail.
   if (isScheduled(what)) {
-    log.info(`${what} déjà en cours ou en file — demande ignorée`);
-    return { results: [], report: { claimed: 0, errors: 0, body: 'déjà planifié' }, skipped: true };
+    log.info(t('log.runner.alreadyScheduled', { what }));
+    return {
+      results: [],
+      report: { claimed: 0, errors: 0, body: t('runner.alreadyScheduled') },
+      skipped: true,
+    };
   }
 
   return withLock(what, async () => {
     cancelled = false;
-    log.info(`démarrage (${claim ? 'claim' : 'détection'}) :`, names.join(', '));
+    log.info(t('log.runner.start', {
+      mode: claim ? t('runner.mode.claim') : t('runner.mode.detect'),
+      providers: names.join(', '),
+    }));
     const results = [];
     for (const name of names) {
       if (cancelled) {
-        log.warn('annulation : stores restants ignorés');
+        log.warn(t('log.runner.cancelSkip'));
         break;
       }
       try {
@@ -388,24 +428,31 @@ export async function runAll({ claim = true, only = null } = {}) {
     // store cible (on est déjà sous le verrou, d'où lock: false). Après une
     // annulation on rend la main tout de suite : quelqu'un attend le navigateur.
     if (claim && config.autoRedeemKeys && !cancelled) {
-      await redeemPendingKeys({ lock: false }).catch((err) => log.warn('activation clés:', err.message));
+      await redeemPendingKeys({ lock: false }).catch((err) =>
+        log.warn(t('log.runner.keyRedeemFailed', { error: err.message })),
+      );
     }
 
     const report = formatReport(results);
     await state.setLastRun({ providers: names, claimed: report.claimed, errors: report.errors, results });
-    log.info(`terminé — ${report.claimed} jeu(x) réclamé(s), ${report.errors} erreur(s)`);
+    log.info(t('log.runner.done', { claimed: report.claimed, errors: report.errors }));
 
     if (claim) {
       // Deux catégories distinctes : le compte rendu du claim, et l'échec.
       if (report.errors > 0) {
-        await notifyEvent('failure', `⚠️ claim-auto — ${report.errors} échec(s)`, withAppLink(report.body), {
-          click: attention.appUrl(),
-        });
+        await notifyEvent(
+          'failure',
+          t('notify.run.errorsTitle', { count: report.errors }),
+          withAppLink(report.body),
+          { click: attention.appUrl() },
+        );
       }
       if (report.claimed > 0 || config.notifyOnNothing) {
         await notifyEvent(
           'claim',
-          report.claimed ? `🎮 ${report.claimed} jeu(x) réclamé(s)` : 'claim-auto — rapport',
+          report.claimed
+            ? t('notify.run.claimedTitle', { count: report.claimed })
+            : t('notify.run.reportTitle'),
           withAppLink(report.body),
           { click: attention.appUrl() },
         );
@@ -424,7 +471,7 @@ export async function runAll({ claim = true, only = null } = {}) {
  */
 function withAppLink(body) {
   const link = attention.appUrl();
-  return link ? `${body}\n\nOuvrir claim-auto : ${link}` : body;
+  return link ? `${body}\n\n${t('notify.run.openApp', { url: link })}` : body;
 }
 
 /**
@@ -440,7 +487,7 @@ async function notifyAvailable(results) {
     for (const o of fresh) lines.push(`  · ${o.title}`);
   }
   if (!lines.length) return;
-  await notifyEvent('available', '🎁 Jeux gratuits disponibles', withAppLink(lines.join('\n')), {
+  await notifyEvent('available', t('notify.available.title'), withAppLink(lines.join('\n')), {
     click: attention.appUrl(),
   });
 }
@@ -458,7 +505,7 @@ export async function checkLogins(names = config.providers) {
       try {
         out[name] = await withContext(name, async (ctx) => provider.isLoggedIn(await newPage(ctx)));
       } catch (err) {
-        log.warn(`check login ${name}:`, err.message);
+        log.warn(t('log.runner.checkLoginFailed', { provider: name, error: err.message }));
         out[name] = false;
       }
     }

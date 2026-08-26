@@ -1,5 +1,6 @@
 import { config } from '../config.js';
 import { makeLogger } from '../logger.js';
+import { t } from '../i18n.js';
 import { clickFirst, sleep } from '../browser.js';
 
 const log = makeLogger('legacy');
@@ -26,12 +27,12 @@ async function findPromoUrl(page, amazonUrl) {
     if (res.ok()) {
       const found = (await res.text()).match(rx);
       if (found) {
-        log.debug('lien promo trouvé sans rendu:', found[0]);
+        log.debug(t('log.legacy.promoFound', { url: found[0] }));
         return found[0];
       }
     }
   } catch (err) {
-    log.debug('requête HTTP échouée:', err.message);
+    log.debug(t('log.legacy.httpFailed', { error: err.message }));
   }
 
   await page.goto(details, { waitUntil: 'domcontentloaded' }).catch(() => {});
@@ -41,8 +42,8 @@ async function findPromoUrl(page, amazonUrl) {
     .first()
     .getAttribute('href', { timeout: 3000 })
     .catch(() => null);
-  if (href) log.debug('lien promo trouvé dans la page:', href);
-  else log.warn('lien promo introuvable sur', details);
+  if (href) log.debug(t('log.legacy.promoInPage', { url: href }));
+  else log.warn(t('log.legacy.promoMissing', { url: details }));
   return href;
 }
 
@@ -60,7 +61,7 @@ export default {
 
   async addKey(page, code, entry = {}) {
     if (!config.legacyEmail) {
-      return { status: 'manual', message: 'renseigne LEGACY_EMAIL pour activer les clés Legacy' };
+      return { status: 'manual', message: t('provider.legacy.emailRequired') };
     }
     if (config.dryRun) return { status: 'dry-run' };
 
@@ -72,10 +73,12 @@ export default {
     if (!url) {
       return {
         status: 'manual',
-        message: `page promo introuvable — cherche le lien sur ${String(entry.url || REDEEM).replace(/\?.*$/, '')}`,
+        message: t('provider.legacy.promoMissing', {
+          url: String(entry.url || REDEEM).replace(/\?.*$/, ''),
+        }),
       };
     }
-    log.debug('page d\'activation:', url);
+    log.debug(t('log.legacy.redeemPage', { url }));
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     await sleep(2500);
 
@@ -98,7 +101,7 @@ export default {
     const mailConfirm = page.locator('#primedeal_email_validate, input[name="email_validate"]').first();
 
     if (!(await codeField.isVisible({ timeout: 10000 }).catch(() => false))) {
-      return { status: 'manual', message: `formulaire introuvable — active la clé sur ${url}` };
+      return { status: 'manual', message: t('provider.legacy.formMissing', { url }) };
     }
 
     await codeField.fill(code);
@@ -119,22 +122,22 @@ export default {
     const landed = page.url();
     const formGone = !(await codeField.isVisible({ timeout: 2500 }).catch(() => false));
     const body = (await page.locator('body').innerText().catch(() => '')) || '';
-    log.debug('après soumission:', landed);
+    log.debug(t('log.legacy.afterSubmit', { url: landed }));
 
     if (/amazon-luna-x-legacy-games/i.test(landed) || (formGone && landed !== url)) {
       return {
         status: 'claimed',
-        message: 'validée — lien de téléchargement envoyé par e-mail',
+        message: t('provider.legacy.claimedByMail'),
         redeemUrl: url,
       };
     }
     // Chaque jeu a sa page promo : sans elle, la page générique n'a pas le bon
     // formulaire. On renvoie vers les instructions Amazon, qui la référencent.
     if (/thank you|success|check your email|merci|téléchargement/i.test(body)) {
-      return { status: 'claimed', message: 'lien de téléchargement envoyé par e-mail', redeemUrl: url };
+      return { status: 'claimed', message: t('provider.legacy.downloadByMail'), redeemUrl: url };
     }
     if (/already (been )?(used|redeemed)|déjà utilisé/i.test(body)) {
-      return { status: 'owned', message: 'clé déjà utilisée', redeemUrl: url };
+      return { status: 'owned', message: t('provider.legacy.keyUsed'), redeemUrl: url };
     }
     if (/invalid|expired|invalide|expiré/i.test(body)) {
       return { status: 'error', message: body.replace(/\s+/g, ' ').slice(0, 120), redeemUrl: url };

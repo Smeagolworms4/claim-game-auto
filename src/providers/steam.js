@@ -1,5 +1,6 @@
 import { config } from '../config.js';
 import { makeLogger } from '../logger.js';
+import { t } from '../i18n.js';
 import { anyVisible, sleep } from '../browser.js';
 
 const log = makeLogger('steam');
@@ -62,13 +63,13 @@ export default {
       const info = await appInfo(page, appid);
       const discount = Number(info?.price_overview?.discount_percent || 0);
       if (info && discount < 100) {
-        log.info(`${info.name || appid} : pas offert en ce moment, ignoré`);
+        log.info(t('log.steam.notOnSale', { title: info.name || appid }));
         continue;
       }
       verified.push({
         id: `app-${appid}`,
         appid,
-        title: info?.name || `App ${appid}`,
+        title: info?.name || t('provider.steam.appTitle', { appid }),
         url: `https://store.steampowered.com/app/${appid}/`,
         manual: true,
       });
@@ -80,7 +81,7 @@ export default {
       verified.push({
         id: `sub-${subid}`,
         subid,
-        title: `Package ${subid}`,
+        title: t('provider.steam.packageTitle', { subid }),
         url: `https://store.steampowered.com/sub/${subid}/`,
         manual: true,
       });
@@ -97,7 +98,7 @@ export default {
     });
     const field = page.locator('#product_key').first();
     if (!(await field.isVisible({ timeout: 8000 }).catch(() => false))) {
-      return { status: 'error', message: 'page d\'activation inaccessible (pas connecté ?)' };
+      return { status: 'error', message: t('provider.steam.redeemPageUnreachable') };
     }
 
     await field.fill(code);
@@ -107,8 +108,8 @@ export default {
 
     const body = (await page.locator('body').innerText().catch(() => '')) || '';
     if (/activation complete|activé avec succès|a été ajouté/i.test(body)) return { status: 'claimed' };
-    if (/already|déjà/i.test(body)) return { status: 'owned', message: 'déjà activé' };
-    if (/invalid|invalide/i.test(body)) return { status: 'error', message: 'clé invalide' };
+    if (/already|déjà/i.test(body)) return { status: 'owned', message: t('provider.steam.alreadyActivated') };
+    if (/invalid|invalide/i.test(body)) return { status: 'error', message: t('provider.steam.invalidKey') };
     return { status: 'unknown', message: body.replace(/\s+/g, ' ').slice(0, 120) };
   },
 
@@ -136,10 +137,10 @@ export default {
       .getAttribute('value', { timeout: 5000 })
       .catch(() => null);
     if (!subid) {
-      return { status: 'skipped', message: 'pas une offre à conserver (free to play ?)' };
+      return { status: 'skipped', message: t('provider.steam.notKeepable') };
     }
 
-    log.debug(offer.title, '→ subid', subid);
+    log.debug(t('log.steam.subid', { title: offer.title, subid }));
     // La page du jeu est la source de vérité pour confirmer l'ajout : plus
     // fiable que la page du package, qui redirige souvent.
     return addFreeLicense(page, subid, { referer: page.url(), verifyUrl: offer.url });
@@ -203,7 +204,7 @@ async function searchMore(page, { pages = 3, count = 50 } = {}) {
       if (!res.ok()) break;
       data = await res.json();
     } catch (err) {
-      log.debug('recherche JSON indisponible:', err.message);
+      log.debug(t('log.steam.searchUnavailable', { error: err.message }));
       break;
     }
     const html = data?.results_html || '';
@@ -267,11 +268,11 @@ async function keepLimitedTimeFree(page, offers) {
       continue;
     }
     if (price === null) {
-      log.debug(offer.title, '→ gratuit en permanence, ignoré');
+      log.debug(t('log.steam.alwaysFree', { title: offer.title }));
       continue;
     }
     if (price.discount < 100) {
-      log.debug(offer.title, `→ remise ${price.discount} %, pas une offre à conserver`);
+      log.debug(t('log.steam.discountTooLow', { title: offer.title, discount: price.discount }));
       continue;
     }
     kept.push({ ...offer, discount: price.discount, price: price.initial });
@@ -305,7 +306,7 @@ async function appPrices(page, appids) {
         out.set(appid, price ? { discount: Number(price.discount_percent || 0), initial: price.initial } : null);
       }
     } catch (err) {
-      log.debug('prix Steam indisponibles:', err.message);
+      log.debug(t('log.steam.pricesUnavailable', { error: err.message }));
     }
   }
   return out;
@@ -324,7 +325,7 @@ async function appInfo(page, appid) {
     if (!entry?.success) return null;
     return entry.data || null;
   } catch (err) {
-    log.debug(`fiche ${appid} indisponible:`, err.message);
+    log.debug(t('log.steam.appUnavailable', { appid, error: err.message }));
     return null;
   }
 }
@@ -341,7 +342,7 @@ async function addFreeLicense(page, subid, { referer = null, verifyUrl = null } 
   }
   const cookies = await page.context().cookies('https://store.steampowered.com');
   const sessionid = cookies.find((c) => c.name === 'sessionid')?.value;
-  if (!sessionid) return { status: 'error', message: 'sessionid absent (pas connecté ?)' };
+  if (!sessionid) return { status: 'error', message: t('provider.steam.noSessionId') };
 
   const res = await page.request.post(
     `https://store.steampowered.com/freelicense/addfreelicense/${subid}`,
@@ -358,7 +359,7 @@ async function addFreeLicense(page, subid, { referer = null, verifyUrl = null } 
 
   const body = await res.text();
   // Steam limite à ~50 activations par heure.
-  if (/rate limit|too many/i.test(body)) return { status: 'error', message: 'rate limit Steam' };
+  if (/rate limit|too many/i.test(body)) return { status: 'error', message: t('provider.steam.rateLimit') };
 
   // La réponse est un JSON avare : `[]` sur un ajout réussi, un objet
   // { success, rgFailedPackages } quand Steam a quelque chose à dire. Seul un
@@ -371,17 +372,17 @@ async function addFreeLicense(page, subid, { referer = null, verifyUrl = null } 
   }
   if (data && !Array.isArray(data)) {
     if (data.success === 1 || data.rgSuccessfullyAddedPackages?.length) {
-      return { status: 'claimed', message: `sub ${subid}` };
+      return { status: 'claimed', message: t('provider.steam.subClaimed', { subid }) };
     }
     if (data.rgFailedPackages?.length) {
-      return { status: 'unknown', message: `sub ${subid} refusé par Steam` };
+      return { status: 'unknown', message: t('provider.steam.subRefused', { subid }) };
     }
   }
 
   // Vérification sur la page : c'est elle qui fait foi.
   return (await ownsSub(page, subid, verifyUrl))
-    ? { status: 'claimed', message: `sub ${subid}` }
-    : { status: 'unknown', message: `sub ${subid} — ajout non confirmé` };
+    ? { status: 'claimed', message: t('provider.steam.subClaimed', { subid }) }
+    : { status: 'unknown', message: t('provider.steam.subUnconfirmed', { subid }) };
 }
 
 /** Vérifie que la licence est bien détenue par le compte. */

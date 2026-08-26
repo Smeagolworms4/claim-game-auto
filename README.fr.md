@@ -155,6 +155,7 @@ Tout se passe dans `.env` (voir `.env.example`). Les réglages qui comptent :
 | `SLACK_WEBHOOK`, `WEBHOOK_URL`, `FREEMOBILE_USER`/`_PASS` | vide | Autres canaux |
 | `PROVIDERS` | `epic,steam,gog,prime` | Stores actifs |
 | `COUNTRY` / `LOCALE` | `FR` / `fr-FR` | Pays du store (prix et offres en dépendent) |
+| `APP_LANGUAGE` | d'après `LOCALE` | Langue de l'interface, du journal et des notifications : `fr`, `en`, `es`, `it`, `pt`, `de` |
 | `BROWSER` | `chromium` | `chromium` (amd64 + arm64), `chrome` (amd64, image construite avec `INSTALL_CHROME=true`) ou `firefox` |
 | `HEADLESS` | `true` | Runs planifiés sans affichage |
 | `DRY_RUN` | `false` | Détecte sans réclamer |
@@ -182,6 +183,21 @@ Inversement, une variable **non vide** dans `.env` *verrouille* le réglage : le
 apparaît grisé dans l'interface avec le nom de la variable en cause. Pratique pour
 figer une valeur (déploiement géré, secret injecté), gênant si c'est involontaire —
 d'où les valeurs par défaut commentées dans `.env.example`.
+
+## Langues
+
+L'interface, le journal et les notifications parlent **français, anglais, espagnol,
+italien, portugais ou allemand**. La langue se choisit en haut des réglages (⚙️), ou se
+fige avec `APP_LANGUAGE` ; sans rien, elle est déduite de `LOCALE` (`fr-FR` → `fr`).
+
+Chaque langue est un simple fichier JSON dans `src/locales/`, chargé une fois au
+démarrage et servi au navigateur par `GET /api/i18n` — interface et serveur ne peuvent
+donc pas diverger sur une formulation. Le changement prend effet tout de suite sur le
+journal et les notifications, et recharge la page pour que tout soit rendu d'un coup.
+
+Ajouter une langue, c'est ajouter `src/locales/<code>.json` (copier `en.json` et
+traduire) puis déclarer le code dans `LANGUAGES` de `src/config.js`. Une clé manquante
+retombe sur l'anglais plutôt que de casser la page.
 
 ## Notifications et déblocage à distance
 
@@ -219,6 +235,9 @@ src/
   lock.js             un seul navigateur à la fois, les autres font la queue
   state.js            jeux déjà réclamés + historique
   notify.js           Discord / Telegram / ntfy
+  i18n.js             traductions, chargées une fois au démarrage
+  locales/            un dictionnaire JSON par langue
+    fr.json  en.json  es.json  it.json  pt.json  de.json
   providers/          un handler séparé par store
     epic.js  steam.js  gog.js  prime.js
   attention.js        demandes d'intervention + liens de déblocage à usage unique

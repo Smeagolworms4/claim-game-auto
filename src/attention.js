@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { config } from './config.js';
 import { makeLogger } from './logger.js';
+import { t } from './i18n.js';
 import { notifyEvent } from './notify.js';
 import * as state from './state.js';
 
@@ -15,12 +16,10 @@ const log = makeLogger('attention');
  * Les demandes sont persistées dans data/state.json : un lien reçu par SMS doit
  * rester valide même après un redémarrage du conteneur.
  */
-const REASONS = {
-  captcha: 'un captcha bloque la connexion',
-  'login-required': 'la session est expirée, reconnexion nécessaire',
-  manual: 'une action manuelle est nécessaire',
-  unknown: 'une vérification est nécessaire',
-};
+// Motif lisible d'une demande d'intervention, dans la langue configurée.
+// L'interface web traduit la même clé, donc les deux disent exactement la
+// même chose.
+const why = (reason) => t(`reason.${reason}`);
 
 const expired = (r) => Date.now() - new Date(r.at).getTime() > config.attentionTtl;
 
@@ -96,7 +95,7 @@ export async function request(provider, reason, details = '', url = null) {
       const { token, ...rest } = existing;
       await state.saveAttention(token, { ...rest, details: details || rest.details, url: url || rest.url });
     }
-    log.debug(`demande déjà en attente pour ${provider} (${reason})`);
+    log.debug(t('log.attention.duplicate', { provider, reason }));
     return existing;
   }
 
@@ -112,21 +111,21 @@ export async function request(provider, reason, details = '', url = null) {
   };
   await state.saveAttention(token, entry);
 
-  const why = REASONS[reason] || reason;
-  log.warn(`intervention requise sur ${provider} : ${why}`);
+  const motif = why(reason);
+  log.warn(t('log.attention.required', { provider, why: motif }));
 
   await notifyEvent(
     'captcha',
-    `🔓 ${provider} — intervention requise`,
+    t('notify.attention.title', { provider }),
     [
-      `${why}${details ? ` (${details})` : ''}`,
-      url ? `Page concernée (à faire à la main si tu préfères) : ${url}` : '',
+      details
+        ? t('notify.attention.whyDetails', { why: motif, details })
+        : t('notify.attention.why', { why: motif }),
+      url ? t('notify.attention.page', { url }) : '',
       '',
-      'Ouvre ce lien pour prendre la main sur le navigateur, débloquer, puis valider :',
+      t('notify.attention.howto'),
       urlFor(token),
-      config.publicUrl || lastOrigin()
-        ? ''
-        : '(ouvre l\'interface une fois, ou définis PUBLIC_URL, pour recevoir un lien complet)',
+      config.publicUrl || lastOrigin() ? '' : t('notify.attention.noPublicUrl'),
     ]
       .filter(Boolean)
       .join('\n'),
@@ -154,12 +153,18 @@ export async function remindPending() {
     await state.saveAttention(token, { ...rest, notifiedAt: new Date().toISOString() });
     await notifyEvent(
       'captcha',
-      `🔔 Rappel — ${r.provider} attend toujours`,
-      [`${REASONS[r.reason] || r.reason}${r.details ? ` (${r.details})` : ''}`, '', urlFor(token)].join('\n'),
+      t('notify.attention.remindTitle', { provider: r.provider }),
+      [
+        r.details
+          ? t('notify.attention.whyDetails', { why: why(r.reason), details: r.details })
+          : t('notify.attention.why', { why: why(r.reason) }),
+        '',
+        urlFor(token),
+      ].join('\n'),
       { urgent: true, tags: 'bell', click: urlFor(token) },
     );
     relances.push(r.provider);
-    log.info(`rappel envoyé pour ${r.provider}`);
+    log.info(t('log.attention.reminded', { provider: r.provider }));
   }
   return relances;
 }

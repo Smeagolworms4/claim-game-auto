@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events';
+import { t } from './i18n.js';
 
 // Un seul navigateur à la fois : les runs planifiés, les détections manuelles
 // et les sessions de login se partagent ce verrou.
@@ -31,7 +32,7 @@ function take(what) {
 }
 
 export function acquire(what) {
-  if (holder) throw new Error(`occupé : ${holder} en cours`);
+  if (holder) throw new Error(t('error.lockBusy', { what: holder }));
   return take(what);
 }
 
@@ -50,7 +51,7 @@ export function acquireWhenFree(what, { timeout = 0 } = {}) {
         const i = queue.indexOf(entry);
         if (i >= 0) queue.splice(i, 1);
         emit();
-        reject(new Error(`toujours occupé par « ${holder} » après ${Math.round(timeout / 1000)} s`));
+        reject(new Error(t('error.lockTimeout', { what: holder, seconds: Math.round(timeout / 1000) })));
       }, timeout);
     }
     queue.push(entry);

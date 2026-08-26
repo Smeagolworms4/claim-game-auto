@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>claim-auto — déblocage</title>
+<title>claim-auto</title>
 <link rel="icon" href="/favicon.ico" sizes="32x32" />
 <link rel="icon" href="/icon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -21,12 +21,12 @@
   <v-app-bar density="comfortable" color="surface" flat border>
     <v-icon class="ml-4" icon="mdi-lock-open-variant-outline"></v-icon>
     <v-app-bar-title class="ml-2">
-      Déblocage — {{ info.label || info.provider || '…' }}
+      {{ t('unlock.title', { provider: info.label || info.provider || '…' }) }}
     </v-app-bar-title>
     <span class="text-medium-emphasis text-body-2 d-none d-md-block">{{ hint }}</span>
     <v-spacer></v-spacer>
     <v-btn v-if="ready" color="primary" variant="flat" class="mr-4" :loading="finishing"
-           prepend-icon="mdi-check" @click="finish()">C'est débloqué</v-btn>
+           prepend-icon="mdi-check" @click="finish()">{{ t('unlock.done') }}</v-btn>
   </v-app-bar>
 
   <v-main>
@@ -35,7 +35,7 @@
     <div v-else-if="!ready" class="d-flex flex-column align-center justify-center"
          style="height: 60vh; gap: 16px">
       <v-progress-circular indeterminate color="primary" size="42"></v-progress-circular>
-      <span class="text-medium-emphasis">Ouverture du navigateur distant…</span>
+      <span class="text-medium-emphasis">{{ t('unlock.opening') }}</span>
     </div>
 
     <iframe v-else class="vnc-frame" :src="vncSrc"></iframe>
@@ -49,6 +49,20 @@
 <script src="/vendor/vuetify.js"></script>
 <script>
 const token = location.pathname.split('/').filter(Boolean).pop();
+
+// Même mécanique que l'interface principale : le dictionnaire de la langue
+// active est chargé avant le montage, depuis le même JSON que le serveur.
+let I18N = { language: 'en', dict: {} };
+const lookup = (node, key) =>
+  key.split('.').reduce((n, part) => (n == null ? undefined : n[part]), node);
+const t = (key, params = {}) => {
+  const value = lookup(I18N.dict, key) ?? key;
+  if (typeof value !== 'string') return key;
+  return value.replace(/\{(\w+)\}/g, (whole, name) =>
+    params[name] === undefined || params[name] === null ? whole : String(params[name]),
+  );
+};
+
 const api = async (path, body) => {
   const res = await fetch(path, body !== undefined
     ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
@@ -56,7 +70,7 @@ const api = async (path, body) => {
   return res.json().catch(() => ({}));
 };
 
-const app = Vue.createApp({
+const options = {
   data: () => ({
     info: {},
     ready: false,
@@ -68,8 +82,7 @@ const app = Vue.createApp({
 
   computed: {
     hint() {
-      if (!this.ready) return '';
-      return "Résous le blocage dans le navigateur, puis clique « C'est débloqué » : le VNC se coupe et le claim reprend.";
+      return this.ready ? t('unlock.hint') : '';
     },
   },
 
@@ -84,12 +97,11 @@ const app = Vue.createApp({
       }
       this.ready = false;
       this.vncSrc = '';
+      const provider = r.label || r.provider;
       this.snack = {
         show: true,
         color: r.loggedIn ? 'success' : 'warning',
-        text: r.loggedIn
-          ? `Session ${r.provider} reconnue — le claim repart automatiquement.`
-          : `Session ${r.provider} toujours pas reconnue. Tu peux relancer le déblocage.`,
+        text: r.loggedIn ? t('unlock.recognized', { provider }) : t('unlock.notRecognized', { provider }),
       };
     },
   },
@@ -105,15 +117,22 @@ const app = Vue.createApp({
     this.ready = true;
     setInterval(() => api(`/api/unlock/${token}/keepalive`, {}), 60000);
   },
-});
+};
 
-app.use(Vuetify.createVuetify({
-  theme: {
-    defaultTheme: 'dark',
-    themes: { dark: { colors: { primary: '#6ee7a8', surface: '#171b21', background: '#0f1216' } } },
-  },
-}));
-app.mount('#app');
+(async () => {
+  I18N = { ...I18N, ...(await api('/api/i18n')) };
+  document.documentElement.lang = I18N.language;
+
+  const app = Vue.createApp(options);
+  app.config.globalProperties.t = t;
+  app.use(Vuetify.createVuetify({
+    theme: {
+      defaultTheme: 'dark',
+      themes: { dark: { colors: { primary: '#6ee7a8', surface: '#171b21', background: '#0f1216' } } },
+    },
+  }));
+  app.mount('#app');
+})();
 </script>
 </body>
 </html>

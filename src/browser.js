@@ -3,6 +3,7 @@ import path from 'node:path';
 import { chromium, firefox } from 'playwright';
 import { config } from './config.js';
 import { makeLogger } from './logger.js';
+import { t } from './i18n.js';
 
 const log = makeLogger('browser');
 
@@ -33,7 +34,7 @@ async function hasChrome() {
     }
   }
   if (!chromeAvailable) {
-    log.info(`Google Chrome absent (${process.arch}) — utilisation du Chromium de Playwright`);
+    log.info(t('log.browser.noChrome', { arch: process.arch }));
   }
   return chromeAvailable;
 }
@@ -53,7 +54,7 @@ async function ensureProfileEngine(profileDir, browser) {
     /* premier lancement, ou profil d'avant le marqueur */
   }
   if (current && current !== wanted) {
-    log.warn(`profil ${path.basename(profileDir)} : moteur ${current} → ${wanted}, reconnexion nécessaire`);
+    log.warn(t('log.browser.engineSwitch', { profile: path.basename(profileDir), from: current, to: wanted }));
     await fs.rm(profileDir, { recursive: true, force: true });
   }
   await fs.mkdir(profileDir, { recursive: true });
@@ -73,7 +74,7 @@ async function clearCrashFlags(profileDir) {
       if (prefs.profile?.exit_type === 'Normal' && prefs.profile?.exited_cleanly === true) continue;
       prefs.profile = { ...(prefs.profile || {}), exit_type: 'Normal', exited_cleanly: true };
       await fs.writeFile(file, JSON.stringify(prefs));
-      log.debug(`marqueurs de crash nettoyés : ${rel}`);
+      log.debug(t('log.browser.crashFlags', { file: rel }));
     } catch {
       /* pas de profil encore, ou JSON illisible */
     }
@@ -93,7 +94,7 @@ async function clearStaleLocks(profileDir) {
     try {
       await fs.lstat(file);
       await fs.rm(file, { force: true });
-      log.debug(`verrou orphelin retiré : ${path.basename(profileDir)}/${name}`);
+      log.debug(t('log.browser.staleLock', { file: `${path.basename(profileDir)}/${name}` }));
     } catch {
       /* absent, tant mieux */
     }
@@ -112,7 +113,7 @@ async function headlessUA() {
     await browser.close();
     cachedUA = ua.replace(/HeadlessChrome/g, 'Chrome');
   } catch (err) {
-    log.warn('UA non déterminé:', err.message);
+    log.warn(t('log.browser.uaUnknown', { error: err.message }));
     cachedUA = '';
   }
   return cachedUA;
@@ -224,7 +225,7 @@ export async function screenshot(page, provider, tag) {
     await fs.mkdir(config.screenshotsDir, { recursive: true });
     const name = `${provider}-${tag}-${new Date().toISOString().replace(/[:.]/g, '-')}.png`;
     await page.screenshot({ path: path.join(config.screenshotsDir, name) });
-    log.debug('capture:', name);
+    log.debug(t('log.browser.screenshot', { name }));
     return name;
   } catch {
     return null;
@@ -248,7 +249,7 @@ export async function clearCloudflareCookies(context) {
   for (const name of new Set(cf.map((c) => c.name))) {
     await context.clearCookies({ name }).catch(() => {});
   }
-  log.info(`jetons Cloudflare purgés : ${cf.map((c) => c.name).join(', ')}`);
+  log.info(t('log.browser.cloudflarePurged', { names: cf.map((c) => c.name).join(', ') }));
   return cf.length;
 }
 

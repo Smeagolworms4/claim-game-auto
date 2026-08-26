@@ -16,6 +16,17 @@ const list = (v, def = []) =>
 
 const dataDir = process.env.DATA_DIR || path.resolve('data');
 
+// Langues livrées avec l'application : un fichier src/locales/<code>.json par
+// entrée. La liste vit ici (et pas dans i18n.js) parce que la config doit
+// pouvoir valider le réglage sans dépendre du module de traduction.
+export const LANGUAGES = ['fr', 'en', 'es', 'it', 'pt', 'de'];
+
+/** Ramène « fr-FR », « FR », « fr_FR » à « fr ». Inconnu → anglais. */
+export const normalizeLanguage = (lang) => {
+  const code = String(lang || '').toLowerCase().replace('_', '-').split('-')[0];
+  return LANGUAGES.includes(code) ? code : 'en';
+};
+
 export const config = {
   dataDir,
   profilesDir: path.join(dataDir, 'profiles'),
@@ -57,6 +68,10 @@ export const config = {
   stepTimeout: Number(process.env.STEP_TIMEOUT || 120) * 1000,
   locale: process.env.LOCALE || 'fr-FR',
   country: (process.env.COUNTRY || 'FR').toUpperCase(),
+  // Langue de l'interface, du journal et des notifications. Par défaut on suit
+  // LOCALE (fr-FR → fr) : les installations existantes gardent leur français
+  // sans rien changer. Les dictionnaires vivent dans src/locales/<langue>.json.
+  language: normalizeLanguage(process.env.APP_LANGUAGE || process.env.LOCALE || 'fr-FR'),
   screenshotOnError: bool(process.env.SCREENSHOT_ON_ERROR, true),
   dryRun: bool(process.env.DRY_RUN, false),
 
@@ -137,6 +152,7 @@ export const config = {
  * évite de redémarrer le conteneur pour changer un webhook.
  */
 export const EDITABLE = [
+  'language',
   'cron', 'cronDetect', 'dryRun', 'headless', 'notifyOnNothing', 'primeClaimLoot', 'autoRedeemKeys',
   'publicUrl', 'legacyEmail', 'notifyEvents', 'steamExtraApps', 'steamExtraSubids',
   'discordWebhook', 'slackWebhook', 'telegramToken', 'telegramChatId',
@@ -149,6 +165,7 @@ export const EDITABLE = [
 // .env « force » la valeur : l'interface l'affiche verrouillée, et un réglage
 // enregistré ne peut plus la surcharger.
 export const ENV_KEYS = {
+  language: 'APP_LANGUAGE',
   cron: 'CRON_SCHEDULE',
   cronDetect: 'DETECT_SCHEDULE',
   headless: 'HEADLESS',
@@ -209,6 +226,10 @@ export function applySettings(patch = {}) {
       config[k] = (Array.isArray(v) ? v : String(v).split(','))
         .map((s) => String(s).trim())
         .filter(Boolean);
+      continue;
+    }
+    if (k === 'language') {
+      config[k] = normalizeLanguage(v);
       continue;
     }
     config[k] = k === 'publicUrl' ? String(v).replace(/\/$/, '') : v;

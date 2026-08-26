@@ -1,5 +1,6 @@
 import { config } from '../config.js';
 import { makeLogger } from '../logger.js';
+import { t } from '../i18n.js';
 import { clearCloudflareCookies, clickFirst, waitAny, sleep } from '../browser.js';
 
 const log = makeLogger('epic');
@@ -34,7 +35,7 @@ async function dismissConsent(page) {
   ], { timeout: 5000 });
 
   if (clicked) {
-    log.debug('consentement OneTrust fermé via', clicked);
+    log.debug(t('log.epic.consentClosed', { selector: clicked }));
     await sleep(2000);
   }
 
@@ -45,7 +46,7 @@ async function dismissConsent(page) {
     .isVisible({ timeout: 1500 })
     .catch(() => false);
   if (stillOpen) {
-    log.warn('modale de consentement persistante — fermeture forcée');
+    log.warn(t('log.epic.consentStuck'));
     await page
       .evaluate(() => {
         document.querySelector('#onetrust-consent-sdk')?.remove();
@@ -63,9 +64,11 @@ async function dismissConsent(page) {
  * consentement cookies, « appareil non compatible », droit de rétractation (UE).
  * Ce ne sont pas des blocages, juste des confirmations.
  */
+// `cle` sert au journal (traduit à l'affichage) ; `boutons` reste en dur, ce
+// sont les libellés réels d'Epic dans la page, pas du texte à nous.
 const INTERSTITIALS = [
-  { nom: 'droit de rétractation', boutons: ['J\'accepte', 'I Accept'] },
-  { nom: 'appareil non compatible', boutons: ['Continuer', 'Continue'] },
+  { cle: 'interstitialWithdrawal', boutons: ['J\'accepte', 'I Accept'] },
+  { cle: 'interstitialDevice', boutons: ['Continuer', 'Continue'] },
 ];
 
 async function passInterstitials(page, { timeout = 15000 } = {}) {
@@ -79,13 +82,14 @@ async function passInterstitials(page, { timeout = 15000 } = {}) {
   while (Date.now() < deadline) {
     let acted = false;
 
-    for (const { nom, boutons } of INTERSTITIALS) {
+    for (const { cle, boutons } of INTERSTITIALS) {
       for (const libelle of boutons) {
         const sel = `button:has-text("${libelle}")`;
         for (const loc of [frame.locator(sel).first(), page.locator(sel).first()]) {
           if (!(await loc.isVisible().catch(() => false))) continue;
           await loc.click().catch(() => {});
-          log.debug('interstitiel franchi :', nom);
+          const nom = t(`provider.epic.${cle}`);
+          log.debug(t('log.epic.interstitial', { name: nom }));
           passed.push(nom);
           acted = true;
           break;
@@ -150,7 +154,8 @@ async function describeModal(page) {
       .locator('button')
       .allInnerTexts()
       .catch(() => []);
-    return `${txt.slice(0, 90)}${btns.length ? ` [boutons : ${btns.map((b) => b.trim()).filter(Boolean).join(' / ')}]` : ''}`;
+    const libelles = btns.map((b) => b.trim()).filter(Boolean).join(' / ');
+    return `${txt.slice(0, 90)}${libelles ? t('provider.epic.modalButtons', { buttons: libelles }) : ''}`;
   }
   return null;
 }
@@ -196,7 +201,7 @@ export default {
         .catch(() => {});
       await sleep(3000);
       if (await isChallenge(page)) {
-        log.warn('challenge Cloudflare persistant — session non vérifiable');
+        log.warn(t('log.epic.challengeStuck'));
         return false;
       }
     }
@@ -236,7 +241,7 @@ export default {
 
       const slug = slugOf(el);
       if (!slug) {
-        log.warn('slug introuvable pour', el.title);
+        log.warn(t('log.epic.noSlug', { title: el.title }));
         continue;
       }
       offers.push({
@@ -257,7 +262,7 @@ export default {
    */
   async prepareUnlock(page, entry = {}) {
     const url = entry.url || this.homeUrl;
-    log.info('préparation du déblocage :', url);
+    log.info(t('log.epic.prepareUnlock', { url }));
     await page.goto(url, { waitUntil: 'domcontentloaded' }).catch(() => {});
     await sleep(4000);
     await dismissConsent(page);
@@ -266,13 +271,13 @@ export default {
     if (!(await cta.isVisible({ timeout: 20000 }).catch(() => false))) {
       // Turnstile en amont : la page elle-même est bloquée, c'est déjà le bon
       // endroit pour reprendre la main.
-      log.warn('page bloquée en amont — rien à rejouer');
+      log.warn(t('log.epic.blockedUpstream'));
       return;
     }
 
     const label = ((await cta.textContent().catch(() => '')) || '').trim().toLowerCase();
     if (/library|bibliothèque/.test(label)) {
-      log.info('déjà dans la bibliothèque, rien à débloquer');
+      log.info(t('log.epic.alreadyOwned'));
       return;
     }
 
@@ -302,9 +307,9 @@ export default {
       .then(() => true)
       .catch(() => false);
     if (ready) {
-      log.info('tunnel ouvert — clique « Ajouter à la bibliothèque » dans le VNC');
+      log.info(t('log.epic.checkoutOpen'));
     } else {
-      log.warn('tunnel d\'achat non atteint');
+      log.warn(t('log.epic.checkoutMissed'));
     }
   },
 
@@ -316,7 +321,7 @@ export default {
       waitUntil: 'domcontentloaded',
     });
     await sleep(3000);
-    if (await isChallenge(page)) return { status: 'captcha', message: 'challenge anti-bot' };
+    if (await isChallenge(page)) return { status: 'captcha', message: t('provider.epic.antibot') };
 
     await clickFirst(page, ['button:has-text("Redeem")', 'button:has-text("Utiliser")'], {
       timeout: 10000,
@@ -342,7 +347,7 @@ export default {
 
       // Turnstile : le plus souvent des jetons Cloudflare empilés dans le
       // profil. On repart proprement et on retente une fois.
-      log.warn('Turnstile détecté — purge des jetons Cloudflare et nouvel essai');
+      log.warn(t('log.epic.turnstile'));
       await clearCloudflareCookies(page.context());
       await page.goto(offer.url, { waitUntil: 'domcontentloaded' });
       await sleep(3000);
@@ -352,17 +357,19 @@ export default {
       if (!back) {
         return {
           status: 'captcha',
-          message: 'Turnstile Cloudflare persistant sur la page du jeu',
+          message: t('provider.epic.turnstileStuck'),
         };
       }
     }
     const label = ((await cta.textContent()) || '').trim().toLowerCase();
-    log.debug(offer.title, '→ CTA:', label);
+    log.debug(t('log.epic.cta', { title: offer.title, label }));
 
     if (/library|bibliothèque/.test(label)) return { status: 'owned' };
-    if (/base game|jeu de base/.test(label)) return { status: 'skipped', message: 'jeu de base requis' };
+    if (/base game|jeu de base/.test(label)) {
+      return { status: 'skipped', message: t('provider.epic.baseGameRequired') };
+    }
     if (!/get|obtenir|gratuit|free/.test(label)) {
-      return { status: 'skipped', message: `bouton inattendu: ${label}` };
+      return { status: 'skipped', message: t('provider.epic.unexpectedButton', { label }) };
     }
     if (config.dryRun) return { status: 'dry-run' };
 
@@ -407,11 +414,7 @@ export default {
     await sleep(2500);
 
     if (await captchaShown(page)) {
-      return {
-        status: 'captcha',
-        message:
-          'hCaptcha invisible refusé — ouvre le VNC et clique toi-même « Ajouter à la bibliothèque »',
-      };
+      return { status: 'captcha', message: t('provider.epic.hcaptchaRefused') };
     }
 
     // Confirmation : soit le message de succès, soit le CTA passe à "In Library".
@@ -427,7 +430,7 @@ export default {
     );
     if (!ok) {
       const modal = await describeModal(page);
-      if (modal) return { status: 'unknown', message: `modale inattendue : ${modal}` };
+      if (modal) return { status: 'unknown', message: t('provider.epic.unexpectedModal', { modal }) };
 
       // Le bouton de commande toujours présent = la commande n'est pas partie.
       // Chez Epic c'est le hCaptcha invisible qui refuse : il s'exécute sans
@@ -435,13 +438,9 @@ export default {
       // un clic humain (via le VNC, donc passant par le serveur X) le satisfait.
       const stuck = await order.isVisible().catch(() => false);
       if (stuck || (await captchaShown(page))) {
-        return {
-          status: 'captcha',
-          message:
-            'validation refusée (hCaptcha invisible) — ouvre le VNC et clique toi-même « Ajouter à la bibliothèque »',
-        };
+        return { status: 'captcha', message: t('provider.epic.checkoutRefused') };
       }
-      return { status: 'unknown', message: 'confirmation non détectée' };
+      return { status: 'unknown', message: t('provider.epic.noConfirmation') };
     }
     return { status: 'claimed' };
   },

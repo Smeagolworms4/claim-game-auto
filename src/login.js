@@ -1,5 +1,6 @@
 import { config } from './config.js';
 import { makeLogger } from './logger.js';
+import { t } from './i18n.js';
 import { launchContext, newPage } from './browser.js';
 import { getProvider } from './providers/index.js';
 import { acquireWhenFree, release, isBusy, current } from './lock.js';
@@ -28,15 +29,15 @@ export function status() {
 
 export async function start(name, { url = null, entry = null } = {}) {
   const provider = getProvider(name);
-  if (!provider) throw new Error(`provider inconnu: ${name}`);
-  if (session) throw new Error(`session déjà ouverte pour ${session.provider}`);
+  if (!provider) throw new Error(t('error.unknownProvider', { provider: name }));
+  if (session) throw new Error(t('error.sessionAlreadyOpen', { provider: session.provider }));
 
   // Prendre la main est prioritaire : si un passage tourne (et c'est le cas
   // typique — c'est lui qui s'est fait bloquer par un captcha), on l'interrompt
   // au lieu de répondre « occupé ». Sans ça, le lien de déblocage était
   // inutilisable précisément au moment où il servait.
   if (isBusy()) {
-    log.info(`interruption de « ${current()?.what} » pour ouvrir la session ${name}`);
+    log.info(t('log.login.interrupt', { what: current()?.what, provider: name }));
     cancelRun();
   }
   const done = await acquireWhenFree(`login:${name}`, { timeout: 90_000 });
@@ -52,18 +53,18 @@ export async function start(name, { url = null, entry = null } = {}) {
       // déposer l'utilisateur pile sur le blocage.
       await provider
         .prepareUnlock(page, entry)
-        .catch((err) => log.warn('préparation du déblocage:', err.message));
+        .catch((err) => log.warn(t('log.login.prepareUnlockFailed', { error: err.message })));
     } else if (url) {
       await page.goto(url, { waitUntil: 'domcontentloaded' }).catch((err) => {
-        log.warn('navigation déblocage:', err.message);
+        log.warn(t('log.login.navUnlockFailed', { error: err.message }));
       });
     } else if (typeof provider.openLogin === 'function') {
       // Certains stores (GOG) référencent une URL OAuth qui change : on la fait
       // produire par le site plutôt que de la coder en dur.
-      await provider.openLogin(page).catch((err) => log.warn('ouverture login:', err.message));
+      await provider.openLogin(page).catch((err) => log.warn(t('log.login.openLoginFailed', { error: err.message })));
     } else {
       await page.goto(provider.loginUrl, { waitUntil: 'domcontentloaded' }).catch((err) => {
-        log.warn('navigation login:', err.message);
+        log.warn(t('log.login.navLoginFailed', { error: err.message }));
       });
     }
 
@@ -75,7 +76,7 @@ export async function start(name, { url = null, entry = null } = {}) {
       startedAt: new Date().toISOString(),
       release: done,
     };
-    log.info(`session de login ouverte pour ${provider.label} — noVNC port ${config.novncPort}`);
+    log.info(t('log.login.opened', { label: provider.label, port: config.novncPort }));
     return status();
   } catch (err) {
     release(`login:${name}`);
@@ -92,7 +93,7 @@ export async function finish({ stopVnc = true } = {}) {
   try {
     loggedIn = await getProvider(provider).isLoggedIn(page);
   } catch (err) {
-    log.warn('vérification connexion:', err.message);
+    log.warn(t('log.login.checkFailed', { error: err.message }));
   }
 
   await context.close().catch(() => {});
@@ -100,7 +101,7 @@ export async function finish({ stopVnc = true } = {}) {
   done();
   if (stopVnc) vnc.stop();
 
-  log.info(`session ${provider} fermée — connecté: ${loggedIn}`);
+  log.info(t('log.login.closed', { provider, loggedIn }));
   return { active: false, provider, loggedIn };
 }
 

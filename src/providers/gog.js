@@ -1,5 +1,6 @@
 import { config } from '../config.js';
 import { makeLogger } from '../logger.js';
+import { t } from '../i18n.js';
 import { clickFirst, sleep } from '../browser.js';
 
 const log = makeLogger('gog');
@@ -18,7 +19,7 @@ async function dismissConsent(page) {
     'button:has-text("Accept")',
   ], { timeout: 4000 });
   if (clicked) {
-    log.debug('bandeau cookies fermé');
+    log.debug(t('log.gog.consentClosed'));
     await sleep(1500);
   }
 }
@@ -56,7 +57,7 @@ export default {
     if (await page.locator(emailField).first().isVisible({ timeout: 8000 }).catch(() => false)) {
       return page.url();
     }
-    log.debug('modale de login non ouverte, repli sur le bouton du header');
+    log.debug(t('log.gog.loginModalMissing'));
     // Le bouton visible du header est un <button> sans href, piloté en JS :
     // viser uniquement des <a href> ne matchait rien.
     const clicked = await clickFirst(page, [
@@ -67,7 +68,7 @@ export default {
       'a.menu-link--anonymous',
       '#menuLogin',
     ], { timeout: 12000 });
-    if (!clicked) log.warn('lien « Sign in » introuvable sur la home');
+    if (!clicked) log.warn(t('log.gog.signInMissing'));
     await sleep(3000);
     return page.url();
   },
@@ -80,13 +81,13 @@ export default {
       if (res.ok()) {
         const body = await res.json();
         if (typeof body?.isLoggedIn === 'boolean') {
-          if (body.username) log.debug('compte GOG:', body.username);
+          if (body.username) log.debug(t('log.gog.account', { username: body.username }));
           return body.isLoggedIn;
         }
       }
-      log.warn(`API compte GOG inattendue (HTTP ${res.status()}), repli sur le DOM`);
+      log.warn(t('log.gog.apiUnexpected', { status: res.status() }));
     } catch (err) {
-      log.warn('API compte GOG injoignable:', err.message);
+      log.warn(t('log.gog.apiUnreachable', { error: err.message }));
     }
 
     await page.goto(HOME, { waitUntil: 'domcontentloaded' });
@@ -108,7 +109,7 @@ export default {
     const raw =
       (await banner.locator('.giveaway__content-header').first().textContent().catch(() => '')) ||
       (await banner.textContent().catch(() => '')) ||
-      'Giveaway GOG';
+      t('provider.gogGiveaway');
     const title = raw
       .replace(/claim|réclamer|don't miss out|success/gi, '')
       .replace(/\s+/g, ' ')
@@ -118,7 +119,7 @@ export default {
     return [
       {
         id: (href || title).replace(/^https?:\/\/[^/]+/, ''),
-        title: title || 'Giveaway GOG',
+        title: title || t('provider.gogGiveaway'),
         url: href ? (href.startsWith('http') ? href : `https://www.gog.com${href}`) : HOME,
       },
     ];
@@ -137,7 +138,7 @@ export default {
       if (!res.url().includes('redeem.gog.com/v1/bonusCodes')) return;
       const body = await res.json().catch(() => null);
       if (body?.reason) reasons.push(body.reason);
-      log.debug('redeem API', res.status(), JSON.stringify(body || {}).slice(0, 120));
+      log.debug(t('log.gog.redeemApi', { status: res.status(), body: JSON.stringify(body || {}).slice(0, 120) }));
     };
     page.on('response', onResponse);
 
@@ -173,12 +174,12 @@ export default {
       if (reasons.includes('captcha') || widget) {
         return {
           status: 'captcha',
-          message: 'captcha GOG sur la page du code',
+          message: t('provider.gog.captchaOnCode'),
           url: `https://www.gog.com/redeem/${encodeURIComponent(code)}`,
         };
       }
-      if (reasons.includes('code_used')) return { status: 'owned', message: 'clé déjà utilisée' };
-      if (reasons.includes('code_not_found')) return { status: 'error', message: 'clé inconnue' };
+      if (reasons.includes('code_used')) return { status: 'owned', message: t('provider.gog.keyUsed') };
+      if (reasons.includes('code_not_found')) return { status: 'error', message: t('provider.gog.keyUnknown') };
 
       const body = ((await page.locator('body').innerText().catch(() => '')) || '')
         .replace(/\s+/g, ' ');
@@ -186,12 +187,12 @@ export default {
         return { status: 'claimed' };
       }
       if (/déjà utilisé|already been used|already redeemed/i.test(body)) {
-        return { status: 'owned', message: 'clé déjà utilisée' };
+        return { status: 'owned', message: t('provider.gog.keyUsed') };
       }
       if (/connectez-vous|sign in|se connecter/i.test(body) && !/récupérer 1 article/i.test(body)) {
-        return { status: 'error', message: 'session GOG expirée' };
+        return { status: 'error', message: t('provider.gog.sessionExpired') };
       }
-      if (!clicked) return { status: 'unknown', message: 'bouton de validation introuvable' };
+      if (!clicked) return { status: 'unknown', message: t('provider.gog.submitMissing') };
       // On ne recopie pas la page entière dans l'historique : juste l'utile.
       const hint = body.match(/(Vous allez récupérer[^.]{0,60}|You will get[^.]{0,60})/i);
       return { status: 'unknown', message: hint ? hint[1] : body.slice(0, 100) };
@@ -206,7 +207,7 @@ export default {
     // L'endpoint de claim répond en JSON : {} = ok, {message:"Already claimed"} = déjà pris.
     const res = await page.goto(CLAIM, { waitUntil: 'domcontentloaded' });
     const body = (await page.locator('body').textContent().catch(() => '')) || '';
-    log.debug('réponse claim:', body.slice(0, 200));
+    log.debug(t('log.gog.claimResponse', { body: body.slice(0, 200) }));
 
     let json = null;
     try {
@@ -218,6 +219,6 @@ export default {
     if (json && Object.keys(json).length === 0) return { status: 'claimed' };
     if (json?.message === 'Already claimed') return { status: 'owned' };
     if (res && !res.ok()) return { status: 'error', message: `HTTP ${res.status()}` };
-    return { status: 'unknown', message: body.slice(0, 120) || 'réponse vide' };
+    return { status: 'unknown', message: body.slice(0, 120) || t('provider.gog.emptyResponse') };
   },
 };

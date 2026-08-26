@@ -37,32 +37,32 @@
     </v-chip>
     <v-chip size="small" class="mr-2" :color="status.busy ? 'warning' : 'success'" variant="tonal"
             :prepend-icon="status.busy ? 'mdi-progress-clock' : 'mdi-check-circle-outline'">
-      {{ status.busy ? busyLabel : 'inactif' }}
+      {{ status.busy ? busyLabel : t('ui.idle') }}
     </v-chip>
     <!-- Les actions demandées pendant une autre attendent leur tour au lieu
          d'être refusées : on montre la file plutôt que de griser les boutons. -->
     <v-chip v-if="queue.length" size="small" color="info" variant="tonal" class="mr-2"
             prepend-icon="mdi-tray-full" :title="queue.map(q => taskLabel(q.what)).join(', ')">
-      {{ queue.length }} en attente
+      {{ t('ui.queued', { count: queue.length }) }}
     </v-chip>
     <v-chip size="small" variant="tonal" class="mr-2" prepend-icon="mdi-gamepad-variant-outline">
-      {{ status.stats ? status.stats.total : 0 }} réclamé(s)
+      {{ t('ui.claimedCount', { count: status.stats ? status.stats.total : 0 }) }}
     </v-chip>
     <v-chip size="small" variant="tonal" class="mr-4" prepend-icon="mdi-google-chrome">
       {{ status.browser || '—' }}
     </v-chip>
 
     <v-btn variant="tonal" class="mr-2" prepend-icon="mdi-magnify"
-           @click="detect()">Détecter</v-btn>
+           @click="detect()">{{ t('ui.btn.detect') }}</v-btn>
     <v-btn color="primary" variant="flat" class="mr-2" prepend-icon="mdi-gift-outline"
-           @click="run()">Tout réclamer</v-btn>
+           @click="run()">{{ t('ui.btn.claimAll') }}</v-btn>
     <v-btn v-if="status.login?.active && !vncOpen" color="info" variant="tonal" class="mr-2"
            prepend-icon="mdi-monitor-eye" @click="takeOverVnc()">
-      Session VNC ouverte
+      {{ t('ui.btn.vncOpen') }}
     </v-btn>
     <v-btn v-if="status.busy && !status.login?.active" color="error" variant="tonal" class="mr-2"
-           prepend-icon="mdi-stop-circle-outline" @click="stop()">Arrêter</v-btn>
-    <v-btn variant="text" icon="mdi-cog-outline" class="mr-2" title="Réglages"
+           prepend-icon="mdi-stop-circle-outline" @click="stop()">{{ t('ui.btn.stop') }}</v-btn>
+    <v-btn variant="text" icon="mdi-cog-outline" class="mr-2" :title="t('ui.btn.settings')"
            @click="openSettings()"></v-btn>
   </v-app-bar>
 
@@ -83,14 +83,14 @@
           <!-- Toujours cliquable : une tâche en cours est justement ce qui
                s'est fait bloquer, elle est interrompue pour rendre la main. -->
           <v-btn color="warning" variant="flat" size="small" prepend-icon="mdi-monitor-lock"
-                 :loading="unlocking === a.token" @click="unlock(a)">Débloquer dans le VNC</v-btn>
+                 :loading="unlocking === a.token" @click="unlock(a)">{{ t('ui.attention.unlockVnc') }}</v-btn>
           <v-btn v-if="a.url" variant="text" size="small" :href="a.url" target="_blank"
-                 prepend-icon="mdi-open-in-new">Faire à la main</v-btn>
+                 prepend-icon="mdi-open-in-new">{{ t('ui.attention.doItManually') }}</v-btn>
           <v-btn variant="text" size="small" :href="a.link || ('/unlock/' + a.token)" target="_blank"
-                 prepend-icon="mdi-link-variant">Lien de déblocage</v-btn>
+                 prepend-icon="mdi-link-variant">{{ t('ui.attention.unlockLink') }}</v-btn>
           <v-btn v-if="a.link" variant="text" size="small" icon="mdi-content-copy"
-                 title="Copier le lien envoyé en notification" @click="copy(a.link)"></v-btn>
-          <v-btn variant="text" size="small" icon="mdi-close" title="Écarter cette demande"
+                 :title="t('ui.attention.copyLink')" @click="copy(a.link)"></v-btn>
+          <v-btn variant="text" size="small" icon="mdi-close" :title="t('ui.attention.dismiss')"
                  @click="dismiss(a)"></v-btn>
         </div>
       </v-alert>
@@ -101,7 +101,7 @@
         <v-expansion-panel>
           <v-expansion-panel-title class="text-body-2">
             <v-icon icon="mdi-history" size="small" class="mr-2"></v-icon>
-            Interventions récentes ({{ status.attentionRecent.length }})
+            {{ t('ui.attention.recent', { count: status.attentionRecent.length }) }}
           </v-expansion-panel-title>
           <v-expansion-panel-text>
             <v-list density="compact" lines="two">
@@ -113,7 +113,7 @@
                   {{ datetime(a.at) }}<span v-if="a.details"> · {{ a.details }}</span>
                 </v-list-item-subtitle>
                 <template #append>
-                  <v-chip size="x-small" variant="tonal" color="success">résolue</v-chip>
+                  <v-chip size="x-small" variant="tonal" color="success">{{ t('ui.attention.resolved') }}</v-chip>
                 </template>
               </v-list-item>
             </v-list>
@@ -134,13 +134,13 @@
             </v-card-item>
 
             <v-card-actions class="px-4 pt-0">
-              <v-btn size="small" variant="text" @click="detect(p.name)">Détecter</v-btn>
-              <v-btn size="small" variant="text" @click="run(p.name)">Réclamer</v-btn>
+              <v-btn size="small" variant="text" @click="detect(p.name)">{{ t('ui.provider.detect') }}</v-btn>
+              <v-btn size="small" variant="text" @click="run(p.name)">{{ t('ui.provider.claim') }}</v-btn>
               <v-spacer></v-spacer>
               <v-btn size="small" variant="text" icon="mdi-cookie-outline"
-                     title="Importer des cookies" @click="openCookies(p)"></v-btn>
+                     :title="t('ui.provider.importCookies')" @click="openCookies(p)"></v-btn>
               <v-btn size="small" variant="tonal" prepend-icon="mdi-monitor-lock"
-                     :loading="logging === p.name" @click="login(p.name)">Connexion</v-btn>
+                     :loading="logging === p.name" @click="login(p.name)">{{ t('ui.provider.login') }}</v-btn>
             </v-card-actions>
 
             <v-divider></v-divider>
@@ -149,7 +149,7 @@
               <v-list-item v-for="o in offers(p)" :key="o.id" :href="o.url" target="_blank">
                 <v-list-item-title class="text-body-2">{{ o.title }}</v-list-item-title>
                 <v-list-item-subtitle v-if="o.endsAt || o.code">
-                  <span v-if="o.endsAt">jusqu'au {{ date(o.endsAt) }}</span>
+                  <span v-if="o.endsAt">{{ t('ui.offer.until', { date: date(o.endsAt) }) }}</span>
                   <code v-if="o.code" class="ml-1">{{ o.code }}</code>
                 </v-list-item-subtitle>
                 <template #append>
@@ -159,19 +159,19 @@
                     {{ statusLabel(o) }}
                   </v-chip>
                   <v-btn size="x-small" variant="text" icon="mdi-open-in-new" class="ml-1"
-                         :href="o.url" target="_blank" title="Réclamer à la main"
+                         :href="o.url" target="_blank" :title="t('ui.offer.claimManually')"
                          @click.stop></v-btn>
                   <v-btn v-if="!o.claimedBefore" size="x-small" variant="text" class="ml-1"
-                         icon="mdi-check-circle-outline" title="Marquer comme déjà réclamé"
+                         icon="mdi-check-circle-outline" :title="t('ui.offer.markClaimed')"
                          @click.stop.prevent="markClaimed(p, o)"></v-btn>
                   <v-btn v-else size="x-small" variant="text" class="ml-1"
-                         icon="mdi-undo-variant" title="Marquer comme non réclamé (sera retenté)"
+                         icon="mdi-undo-variant" :title="t('ui.offer.unmarkClaimed')"
                          @click.stop.prevent="unmarkClaimed(p, o)"></v-btn>
                 </template>
               </v-list-item>
             </v-list>
             <v-card-text v-else class="text-medium-emphasis text-body-2">
-              {{ p.detected ? 'Aucune offre gratuite en ce moment.' : 'Pas encore analysé.' }}
+              {{ p.detected ? t('ui.provider.noOffers') : t('ui.provider.notAnalyzed') }}
             </v-card-text>
           </v-card>
         </v-col>
@@ -183,39 +183,39 @@
           <v-card border>
             <v-toolbar density="compact" color="surface">
               <v-icon class="ml-4" icon="mdi-key-variant"></v-icon>
-              <v-toolbar-title class="text-subtitle-2 ml-2">Clés</v-toolbar-title>
+              <v-toolbar-title class="text-subtitle-2 ml-2">{{ t('ui.keys.title') }}</v-toolbar-title>
               <v-tabs v-model="keyTab" density="compact" class="ml-4">
-                <v-tab value="actives">Actives ({{ activeKeys.length }})</v-tab>
-                <v-tab value="archivees">Archivées ({{ archivedKeys.length }})</v-tab>
+                <v-tab value="actives">{{ t('ui.keys.tabActive', { count: activeKeys.length }) }}</v-tab>
+                <v-tab value="archivees">{{ t('ui.keys.tabArchived', { count: archivedKeys.length }) }}</v-tab>
               </v-tabs>
               <v-spacer></v-spacer>
               <v-btn v-if="keyTab === 'actives' && redeemedKeys.length" size="small" variant="text"
                      class="mr-2" prepend-icon="mdi-archive-arrow-down-outline"
                      @click="archiveKeys(redeemedKeys.map(k => k.code), true)">
-                Archiver les activées ({{ redeemedKeys.length }})
+                {{ t('ui.keys.archiveRedeemed', { count: redeemedKeys.length }) }}
               </v-btn>
               <v-btn v-if="keyTab === 'actives'" size="small" variant="tonal" class="mr-3"
                      prepend-icon="mdi-key-arrow-right"
                      :disabled="!status.pendingKeys" @click="redeemKeys()">
-                Activer ({{ status.pendingKeys || 0 }})
+                {{ t('ui.keys.redeem', { count: status.pendingKeys || 0 }) }}
               </v-btn>
             </v-toolbar>
             <!-- v-data-table plutôt que v-table : dans un template in-DOM, le
                  parser HTML déplacerait des <tr>/<td> écrits à la main. -->
             <v-data-table :headers="keyHeaders" :items="shownKeys" density="compact"
                           items-per-page="10" hide-default-footer
-                          no-data-text="Aucune clé dans cet onglet.">
+                          :no-data-text="t('ui.keys.empty')">
               <template #item.target="{ item }">
-                <v-chip size="x-small" variant="tonal">{{ item.target || 'inconnu' }}</v-chip>
+                <v-chip size="x-small" variant="tonal">{{ item.target || t('common.unknown') }}</v-chip>
               </template>
               <template #item.code="{ item }">
                 <v-chip size="small" variant="outlined" class="font-monospace">{{ item.code }}</v-chip>
                 <v-btn size="x-small" variant="text" icon="mdi-content-copy" class="ml-1"
-                       title="Copier la clé" @click="copy(item.code)"></v-btn>
+                       :title="t('ui.keys.copyKey')" @click="copy(item.code)"></v-btn>
                 <v-btn v-if="item.redeemUrl || redeemUrl(item.target, item.code)" size="x-small"
                        variant="tonal" class="ml-1" target="_blank"
                        :href="item.redeemUrl || redeemUrl(item.target, item.code)"
-                       prepend-icon="mdi-key-arrow-right">Activer</v-btn>
+                       prepend-icon="mdi-key-arrow-right">{{ t('ui.keys.activate') }}</v-btn>
               </template>
               <template #item.link="{ item }">
                 <template v-if="item.redeemUrl || redeemUrl(item.target, item.code)">
@@ -224,26 +224,26 @@
                     {{ shortUrl(item.redeemUrl || redeemUrl(item.target, item.code)) }}
                   </a>
                   <v-btn size="x-small" variant="text" icon="mdi-content-copy" class="ml-1"
-                         title="Copier le lien"
+                         :title="t('ui.keys.copyLink')"
                          @click="copy(item.redeemUrl || redeemUrl(item.target, item.code))"></v-btn>
                 </template>
                 <span v-else class="text-medium-emphasis text-caption">
-                  activation non automatisée
+                  {{ t('ui.keys.notAutomated') }}
                 </span>
               </template>
 
               <template #item.status="{ item }">
                 <v-chip size="x-small" variant="tonal" :color="keyColor(item.status)">
-                  {{ item.status }}
+                  {{ t('status.' + item.status) }}
                 </v-chip>
                 <span v-if="item.message" class="text-medium-emphasis text-caption ml-2">
                   {{ item.message }}
                 </span>
                 <v-btn v-if="!item.archived" size="x-small" variant="text" class="ml-1"
-                       icon="mdi-archive-arrow-down-outline" title="Archiver cette clé"
+                       icon="mdi-archive-arrow-down-outline" :title="t('ui.keys.archive')"
                        @click="archiveKeys([item.code], true)"></v-btn>
                 <v-btn v-else size="x-small" variant="text" class="ml-1"
-                       icon="mdi-archive-arrow-up-outline" title="Désarchiver"
+                       icon="mdi-archive-arrow-up-outline" :title="t('ui.keys.unarchive')"
                        @click="archiveKeys([item.code], false)"></v-btn>
               </template>
             </v-data-table>
@@ -255,9 +255,9 @@
         <v-col cols="12" lg="7">
           <v-card border>
             <v-toolbar density="compact" color="surface">
-              <v-toolbar-title class="text-subtitle-2">Journal</v-toolbar-title>
+              <v-toolbar-title class="text-subtitle-2">{{ t('ui.log.title') }}</v-toolbar-title>
               <v-spacer></v-spacer>
-              <v-switch v-model="autoScroll" hide-details density="compact" label="Suivre"
+              <v-switch v-model="autoScroll" hide-details density="compact" :label="t('ui.log.follow')"
                         color="primary" class="mr-4"></v-switch>
             </v-toolbar>
             <div class="logbox pa-3" ref="logbox">
@@ -271,7 +271,7 @@
         <v-col cols="12" lg="5">
           <v-card border>
             <v-toolbar density="compact" color="surface">
-              <v-toolbar-title class="text-subtitle-2">Historique</v-toolbar-title>
+              <v-toolbar-title class="text-subtitle-2">{{ t('ui.history.title') }}</v-toolbar-title>
               <v-spacer></v-spacer>
               <v-chip size="x-small" variant="tonal" class="mr-3">{{ history.length }}</v-chip>
             </v-toolbar>
@@ -294,7 +294,7 @@
               </v-list-item>
             </v-list>
             <v-card-text v-else class="text-medium-emphasis text-body-2">
-              Rien encore — l'historique se remplit au premier claim.
+              {{ t('ui.history.empty') }}
             </v-card-text>
           </v-card>
         </v-col>
@@ -308,14 +308,14 @@
       <v-toolbar density="comfortable" color="surface">
         <v-icon class="ml-4" icon="mdi-monitor-lock"></v-icon>
         <v-toolbar-title class="text-subtitle-1">
-          {{ unlockToken ? 'Déblocage' : 'Connexion' }} — {{ vncLabel }}
+          {{ unlockToken ? t('ui.vnc.unlock') : t('ui.vnc.login') }} — {{ vncLabel }}
         </v-toolbar-title>
         <span class="text-medium-emphasis text-body-2 d-none d-md-block">{{ vncHint }}</span>
         <v-spacer></v-spacer>
-        <v-btn variant="text" @click="closeVnc()">Fermer</v-btn>
+        <v-btn variant="text" @click="closeVnc()">{{ t('ui.btn.close') }}</v-btn>
         <v-btn color="primary" variant="flat" class="mr-2" :loading="finishing"
                prepend-icon="mdi-check" @click="finishLogin()">
-          {{ unlockToken ? "C'est débloqué" : "J'ai fini" }}
+          {{ unlockToken ? t('ui.vnc.unlocked') : t('ui.vnc.done') }}
         </v-btn>
       </v-toolbar>
       <iframe v-if="vncOpen" class="vnc-frame" :src="vncSrc"></iframe>
@@ -328,27 +328,22 @@
     <v-card>
       <v-card-title class="d-flex align-center ga-2">
         <v-icon icon="mdi-cookie-outline"></v-icon>
-        Importer les cookies — {{ cookieProvider.label }}
+        {{ t('ui.cookies.title', { provider: cookieProvider.label }) }}
       </v-card-title>
       <v-card-text>
-        <p class="text-body-2 text-medium-emphasis mb-3">
-          Utile si le VNC se fait bloquer par un captcha en boucle. Connecte-toi à
-          <strong>{{ cookieProvider.label }}</strong> dans ton navigateur habituel, exporte les
-          cookies du site avec une extension type <em>Cookie-Editor</em> (bouton « Export » →
-          JSON), et colle-les ici. Un simple <code>nom=valeur; nom2=valeur2</code> fonctionne aussi.
-          L'export doit contenir le cookie de session du store
-          (<code>gog-al</code>, <code>EPIC_SSO</code>, <code>steamLoginSecure</code>,
-          <code>at-main</code>…), donc exporte bien depuis la page du store en étant connecté.
-        </p>
+        <!-- v-html : le texte d'aide porte sa mise en forme (noms de cookies en
+             <code>) et vient de nos propres fichiers de traduction. -->
+        <p class="text-body-2 text-medium-emphasis mb-3"
+           v-html="t('ui.cookies.help', { provider: cookieProvider.label })"></p>
         <v-textarea v-model="cookieText" rows="9" variant="outlined" density="compact"
                     placeholder='[{"name":"...","value":"...","domain":".exemple.com", ...}]'
                     hide-details></v-textarea>
       </v-card-text>
       <v-card-actions>
         <v-spacer></v-spacer>
-        <v-btn variant="text" @click="cookieOpen = false">Annuler</v-btn>
+        <v-btn variant="text" @click="cookieOpen = false">{{ t('ui.btn.cancel') }}</v-btn>
         <v-btn color="primary" variant="flat" :loading="cookieBusy"
-               :disabled="!cookieText.trim()" @click="sendCookies()">Importer</v-btn>
+               :disabled="!cookieText.trim()" @click="sendCookies()">{{ t('ui.btn.import') }}</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
@@ -357,126 +352,136 @@
   <v-dialog v-model="setOpen" max-width="900" scrollable>
     <v-card>
       <v-card-title class="d-flex align-center ga-2">
-        <v-icon icon="mdi-cog-outline"></v-icon> Réglages
+        <v-icon icon="mdi-cog-outline"></v-icon> {{ t('ui.settings.title') }}
       </v-card-title>
       <v-card-text>
-        <div class="text-overline mb-1">Notifications envoyées</div>
+        <!-- La langue pilote l'interface, le journal et les notifications.
+             L'enregistrement recharge la page : tout est rendu d'un coup dans
+             la nouvelle langue, sans état à moitié traduit. -->
+        <div class="text-overline mb-1">{{ t('ui.settings.language') }}</div>
+        <v-select v-model="set.language" :items="languages" item-title="label" item-value="code"
+                  variant="outlined" density="compact" class="mb-4"
+                  prepend-inner-icon="mdi-translate"
+                  :disabled="isForced('language')"
+                  :hint="forcedHint('language') || t('ui.settings.languageHint')" persistent-hint></v-select>
+
+        <div class="text-overline mb-1">{{ t('ui.settings.notifyEvents') }}</div>
         <v-select v-model="set.notifyEvents" :items="notifyKinds" item-title="label" item-value="key"
                   multiple chips variant="outlined" density="compact"
                   :disabled="isForced('notifyEvents')" :hint="forcedHint('notifyEvents')" persistent-hint></v-select>
 
-        <div class="text-overline mb-1">Lien public (pour les liens de déblocage)</div>
+        <div class="text-overline mb-1">{{ t('ui.settings.publicUrl') }}</div>
         <v-text-field v-model="set.publicUrl" variant="outlined" density="compact"
                       placeholder="https://claim.mondomaine.fr" class="mb-4"
                       :disabled="isForced('publicUrl')" :hint="forcedHint('publicUrl')" persistent-hint></v-text-field>
 
-        <div class="text-overline mb-1">Canaux</div>
+        <div class="text-overline mb-1">{{ t('ui.settings.channels') }}</div>
         <v-row dense>
-          <v-col cols="12" md="6"><v-text-field v-model="set.discordWebhook" :disabled="isForced('discordWebhook')" :hint="forcedHint('discordWebhook')" persistent-hint label="Webhook Discord"
+          <v-col cols="12" md="6"><v-text-field v-model="set.discordWebhook" :disabled="isForced('discordWebhook')" :hint="forcedHint('discordWebhook')" persistent-hint :label="t('ui.settings.discordWebhook')"
             variant="outlined" density="compact" hide-details></v-text-field></v-col>
-          <v-col cols="12" md="6"><v-text-field v-model="set.slackWebhook" :disabled="isForced('slackWebhook')" :hint="forcedHint('slackWebhook')" persistent-hint label="Webhook Slack"
+          <v-col cols="12" md="6"><v-text-field v-model="set.slackWebhook" :disabled="isForced('slackWebhook')" :hint="forcedHint('slackWebhook')" persistent-hint :label="t('ui.settings.slackWebhook')"
             variant="outlined" density="compact" hide-details></v-text-field></v-col>
-          <v-col cols="12" md="6"><v-text-field v-model="set.telegramToken" :disabled="isForced('telegramToken')" :hint="forcedHint('telegramToken')" persistent-hint label="Token bot Telegram"
+          <v-col cols="12" md="6"><v-text-field v-model="set.telegramToken" :disabled="isForced('telegramToken')" :hint="forcedHint('telegramToken')" persistent-hint :label="t('ui.settings.telegramToken')"
             variant="outlined" density="compact" hide-details></v-text-field></v-col>
-          <v-col cols="12" md="6"><v-text-field v-model="set.telegramChatId" :disabled="isForced('telegramChatId')" :hint="forcedHint('telegramChatId')" persistent-hint label="Chat ID Telegram"
+          <v-col cols="12" md="6"><v-text-field v-model="set.telegramChatId" :disabled="isForced('telegramChatId')" :hint="forcedHint('telegramChatId')" persistent-hint :label="t('ui.settings.telegramChatId')"
             variant="outlined" density="compact" hide-details></v-text-field></v-col>
-          <v-col cols="12" md="6"><v-text-field v-model="set.ntfyTopic" :disabled="isForced('ntfyTopic')" :hint="forcedHint('ntfyTopic')" persistent-hint label="Topic ntfy"
+          <v-col cols="12" md="6"><v-text-field v-model="set.ntfyTopic" :disabled="isForced('ntfyTopic')" :hint="forcedHint('ntfyTopic')" persistent-hint :label="t('ui.settings.ntfyTopic')"
             variant="outlined" density="compact" hide-details></v-text-field></v-col>
-          <v-col cols="12" md="6"><v-text-field v-model="set.ntfyServer" :disabled="isForced('ntfyServer')" :hint="forcedHint('ntfyServer')" persistent-hint label="Serveur ntfy"
+          <v-col cols="12" md="6"><v-text-field v-model="set.ntfyServer" :disabled="isForced('ntfyServer')" :hint="forcedHint('ntfyServer')" persistent-hint :label="t('ui.settings.ntfyServer')"
             variant="outlined" density="compact" hide-details></v-text-field></v-col>
-          <v-col cols="12" md="6"><v-text-field v-model="set.freeMobileUser" :disabled="isForced('freeMobileUser')" :hint="forcedHint('freeMobileUser')" persistent-hint label="SMS Free Mobile — identifiant"
+          <v-col cols="12" md="6"><v-text-field v-model="set.freeMobileUser" :disabled="isForced('freeMobileUser')" :hint="forcedHint('freeMobileUser')" persistent-hint :label="t('ui.settings.freeMobileUser')"
             variant="outlined" density="compact" hide-details></v-text-field></v-col>
-          <v-col cols="12" md="6"><v-text-field v-model="set.freeMobilePass" :disabled="isForced('freeMobilePass')" :hint="forcedHint('freeMobilePass')" persistent-hint label="SMS Free Mobile — clé"
+          <v-col cols="12" md="6"><v-text-field v-model="set.freeMobilePass" :disabled="isForced('freeMobilePass')" :hint="forcedHint('freeMobilePass')" persistent-hint :label="t('ui.settings.freeMobilePass')"
             variant="outlined" density="compact" hide-details></v-text-field></v-col>
         </v-row>
 
-        <div class="text-overline mt-4 mb-1">E-mail (SMTP)</div>
+        <div class="text-overline mt-4 mb-1">{{ t('ui.settings.email') }}</div>
         <v-row dense>
-          <v-col cols="12" md="8"><v-text-field v-model="set.smtpHost" label="Serveur SMTP"
+          <v-col cols="12" md="8"><v-text-field v-model="set.smtpHost" :label="t('ui.settings.smtpHost')"
             placeholder="smtp.mondomaine.fr" variant="outlined" density="compact"
             :disabled="isForced('smtpHost')" :hint="forcedHint('smtpHost')" persistent-hint></v-text-field></v-col>
-          <v-col cols="6" md="2"><v-text-field v-model="set.smtpPort" label="Port" type="number"
+          <v-col cols="6" md="2"><v-text-field v-model="set.smtpPort" :label="t('ui.settings.smtpPort')" type="number"
             variant="outlined" density="compact"
             :disabled="isForced('smtpPort')" :hint="forcedHint('smtpPort')" persistent-hint></v-text-field></v-col>
           <v-col cols="6" md="2"><v-switch v-model="set.smtpSecure" color="primary" density="compact"
-            label="TLS direct (465)" :disabled="isForced('smtpSecure')"
-            :hint="forcedHint('smtpSecure') || 'Décoché = STARTTLS'" persistent-hint></v-switch></v-col>
-          <v-col cols="12" md="6"><v-text-field v-model="set.smtpUser" label="Utilisateur"
+            :label="t('ui.settings.smtpSecure')" :disabled="isForced('smtpSecure')"
+            :hint="forcedHint('smtpSecure') || t('ui.settings.smtpSecureHint')" persistent-hint></v-switch></v-col>
+          <v-col cols="12" md="6"><v-text-field v-model="set.smtpUser" :label="t('ui.settings.smtpUser')"
             variant="outlined" density="compact" autocomplete="off"
             :disabled="isForced('smtpUser')" :hint="forcedHint('smtpUser')" persistent-hint></v-text-field></v-col>
-          <v-col cols="12" md="6"><v-text-field v-model="set.smtpPass" label="Mot de passe"
+          <v-col cols="12" md="6"><v-text-field v-model="set.smtpPass" :label="t('ui.settings.smtpPass')"
             :type="showSmtpPass ? 'text' : 'password'" autocomplete="new-password"
             :append-inner-icon="showSmtpPass ? 'mdi-eye-off' : 'mdi-eye'"
             @click:append-inner="showSmtpPass = !showSmtpPass"
             variant="outlined" density="compact"
             :disabled="isForced('smtpPass')"
-            :hint="forcedHint('smtpPass') || 'Gmail : mot de passe d\'application'" persistent-hint></v-text-field></v-col>
-          <v-col cols="12" md="6"><v-text-field v-model="set.smtpFrom" label="Expéditeur"
+            :hint="forcedHint('smtpPass') || t('ui.settings.smtpPassHint')" persistent-hint></v-text-field></v-col>
+          <v-col cols="12" md="6"><v-text-field v-model="set.smtpFrom" :label="t('ui.settings.smtpFrom')"
             placeholder="claim-auto@mondomaine.fr" variant="outlined" density="compact"
             :disabled="isForced('smtpFrom')"
-            :hint="forcedHint('smtpFrom') || 'Vide = l\'utilisateur SMTP'" persistent-hint></v-text-field></v-col>
-          <v-col cols="12" md="6"><v-text-field v-model="set.smtpTo" label="Destinataire"
+            :hint="forcedHint('smtpFrom') || t('ui.settings.smtpFromHint')" persistent-hint></v-text-field></v-col>
+          <v-col cols="12" md="6"><v-text-field v-model="set.smtpTo" :label="t('ui.settings.smtpTo')"
             placeholder="moi@mondomaine.fr" variant="outlined" density="compact"
             :disabled="isForced('smtpTo')"
-            :hint="forcedHint('smtpTo') || 'Requis pour activer l\'envoi'" persistent-hint></v-text-field></v-col>
+            :hint="forcedHint('smtpTo') || t('ui.settings.smtpToHint')" persistent-hint></v-text-field></v-col>
         </v-row>
 
-        <div class="text-overline mt-4 mb-1">Webhook générique (SMS, Gotify, Home Assistant…)</div>
+        <div class="text-overline mt-4 mb-1">{{ t('ui.settings.webhook') }}</div>
         <v-row dense>
-          <v-col cols="12" md="8"><v-text-field v-model="set.webhookUrl" :disabled="isForced('webhookUrl')" :hint="forcedHint('webhookUrl')" persistent-hint label="URL"
+          <v-col cols="12" md="8"><v-text-field v-model="set.webhookUrl" :disabled="isForced('webhookUrl')" :hint="forcedHint('webhookUrl')" persistent-hint :label="t('ui.settings.webhookUrl')"
             variant="outlined" density="compact" hide-details></v-text-field></v-col>
           <v-col cols="12" md="4"><v-select v-model="set.webhookMethod" :disabled="isForced('webhookMethod')" :hint="forcedHint('webhookMethod')" persistent-hint :items="['POST','PUT','GET']"
-            label="Méthode" variant="outlined" density="compact" hide-details></v-select></v-col>
-          <v-col cols="12"><v-text-field v-model="set.webhookTemplate" :disabled="isForced('webhookTemplate')" :hint="forcedHint('webhookTemplate')" persistent-hint label="Gabarit ({{title}}, {{text}})"
+            :label="t('ui.settings.webhookMethod')" variant="outlined" density="compact" hide-details></v-select></v-col>
+          <v-col cols="12"><v-text-field v-model="set.webhookTemplate" :disabled="isForced('webhookTemplate')" :hint="forcedHint('webhookTemplate')" persistent-hint :label="t('ui.settings.webhookTemplate')"
             variant="outlined" density="compact" hide-details></v-text-field></v-col>
         </v-row>
 
 
-        <div class="text-overline mt-4 mb-1">Divers</div>
+        <div class="text-overline mt-4 mb-1">{{ t('ui.settings.misc') }}</div>
         <v-row dense>
           <v-col cols="12" md="6"><v-text-field v-model="set.cron" :disabled="isForced('cron')"
-            :hint="forcedHint('cron') || 'Claim automatique'" persistent-hint label="Planification du claim (cron)"
+            :hint="forcedHint('cron') || t('ui.settings.cronHint')" persistent-hint :label="t('ui.settings.cron')"
             variant="outlined" density="compact"></v-text-field></v-col>
           <v-col cols="12" md="6"><v-text-field v-model="set.cronDetect" :disabled="isForced('cronDetect')"
-            :hint="forcedHint('cronDetect') || 'Rafraîchissement de la liste (vide = désactivé)'" persistent-hint
-            label="Planification du rafraîchissement (cron)"
+            :hint="forcedHint('cronDetect') || t('ui.settings.cronDetectHint')" persistent-hint
+            :label="t('ui.settings.cronDetect')"
             variant="outlined" density="compact"></v-text-field></v-col>
-          <v-col cols="12" md="6"><v-text-field v-model="set.legacyEmail" :disabled="isForced('legacyEmail')" :hint="forcedHint('legacyEmail')" persistent-hint label="E-mail Legacy Games"
+          <v-col cols="12" md="6"><v-text-field v-model="set.legacyEmail" :disabled="isForced('legacyEmail')" :hint="forcedHint('legacyEmail')" persistent-hint :label="t('ui.settings.legacyEmail')"
             variant="outlined" density="compact" hide-details></v-text-field></v-col>
           <!-- Rattrapage pour les offres Steam très courtes, que la recherche
                du store ne montre pas toujours. -->
           <v-col cols="12" md="6"><v-text-field v-model="set.steamExtraApps"
-            label="Jeux Steam à surveiller (ids ou URLs)" variant="outlined" density="compact"
+            :label="t('ui.settings.steamExtraApps')" variant="outlined" density="compact"
             placeholder="207610, https://store.steampowered.com/app/214340/"
             :disabled="isForced('steamExtraApps')"
-            :hint="forcedHint('steamExtraApps') || 'Séparés par des virgules. Seuls ceux réellement offerts (-100 %) sont réclamés : un jeu gratuit en permanence est ignoré.'"
+            :hint="forcedHint('steamExtraApps') || t('ui.settings.steamExtraAppsHint')"
             persistent-hint></v-text-field></v-col>
           <v-col cols="12" md="6"><v-text-field v-model="set.steamExtraSubids"
-            label="Packages Steam à activer (subids)" variant="outlined" density="compact"
+            :label="t('ui.settings.steamExtraSubids')" variant="outlined" density="compact"
             :disabled="isForced('steamExtraSubids')"
-            :hint="forcedHint('steamExtraSubids') || 'Séparés par des virgules, activés sans vérification'"
+            :hint="forcedHint('steamExtraSubids') || t('ui.settings.steamExtraSubidsHint')"
             persistent-hint></v-text-field></v-col>
         </v-row>
         <v-switch v-model="set.headless" color="primary" density="compact"
                   :disabled="isForced('headless')"
-                  :hint="forcedHint('headless') || 'Décoché = navigateur affiché dans le Xvfb : moins de captchas'"
-                  persistent-hint label="Exécuter les runs en headless"></v-switch>
+                  :hint="forcedHint('headless') || t('ui.settings.headlessHint')"
+                  persistent-hint :label="t('ui.settings.headless')"></v-switch>
         <v-switch v-model="set.dryRun" color="primary" density="compact" :disabled="isForced('dryRun')" :hint="forcedHint('dryRun')" persistent-hint
-                  label="Simulation (ne rien réclamer)"></v-switch>
+                  :label="t('ui.settings.dryRun')"></v-switch>
         <v-switch v-model="set.autoRedeemKeys" color="primary" density="compact" :disabled="isForced('autoRedeemKeys')" :hint="forcedHint('autoRedeemKeys')" persistent-hint
-                  label="Activer les clés automatiquement"></v-switch>
+                  :label="t('ui.settings.autoRedeemKeys')"></v-switch>
         <v-switch v-model="set.primeClaimLoot" color="primary" density="compact" :disabled="isForced('primeClaimLoot')" :hint="forcedHint('primeClaimLoot')" persistent-hint
-                  label="Réclamer aussi le loot in-game Prime"></v-switch>
+                  :label="t('ui.settings.primeClaimLoot')"></v-switch>
         <v-switch v-model="set.notifyOnNothing" color="primary" density="compact" :disabled="isForced('notifyOnNothing')" :hint="forcedHint('notifyOnNothing')" persistent-hint
-                  label="Notifier même sans nouveauté"></v-switch>
+                  :label="t('ui.settings.notifyOnNothing')"></v-switch>
       </v-card-text>
       <v-card-actions>
         <!-- Test de la chaîne de notification, avec le lien vers l'interface -->
         <v-btn variant="tonal" prepend-icon="mdi-bell-ring-outline" :loading="testing"
-               @click="testNotify()">Tester les notifications</v-btn>
+               @click="testNotify()">{{ t('ui.settings.testNotify') }}</v-btn>
         <v-spacer></v-spacer>
-        <v-btn variant="text" @click="setOpen = false">Annuler</v-btn>
-        <v-btn color="primary" variant="flat" :loading="setBusy" @click="saveSettings()">Enregistrer</v-btn>
+        <v-btn variant="text" @click="setOpen = false">{{ t('ui.btn.cancel') }}</v-btn>
+        <v-btn color="primary" variant="flat" :loading="setBusy" @click="saveSettings()">{{ t('ui.btn.save') }}</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
@@ -495,18 +500,40 @@ const api = async (path, body) => {
   return res.json().catch(() => ({}));
 };
 
-const STATUS = {
-  claimed:  ['réclamé',        'success'],
-  owned:    ['déjà possédé',   'grey'],
-  'dry-run':['dry-run',        'info'],
-  captcha:  ['captcha',        'warning'],
-  manual:   ['action manuelle','warning'],
-  unknown:  ['à vérifier',     'warning'],
-  skipped:  ['ignoré',         'grey'],
-  error:    ['erreur',         'error'],
+// Dictionnaire de la langue active, chargé une fois avant le montage : le
+// serveur sert le même fichier JSON que celui qu'il utilise lui-même, donc
+// interface et journal ne peuvent pas diverger.
+let I18N = { language: 'en', intlLocale: 'en-GB', languages: [], dict: {} };
+
+const lookup = (node, key) =>
+  key.split('.').reduce((n, part) => (n == null ? undefined : n[part]), node);
+
+const t = (key, params = {}) => {
+  const suffix =
+    typeof params.count === 'number' ? (Math.abs(params.count) === 1 ? '_one' : '_other') : null;
+  const value = (suffix ? lookup(I18N.dict, key + suffix) : undefined) ?? lookup(I18N.dict, key) ?? key;
+  if (typeof value !== 'string') return key;
+  return value.replace(/\{(\w+)\}/g, (whole, name) =>
+    params[name] === undefined || params[name] === null ? whole : String(params[name]),
+  );
 };
 
-const app = Vue.createApp({
+// Seule la couleur reste ici : le libellé vient du dictionnaire (status.*),
+// partagé avec le serveur.
+const STATUS_COLORS = {
+  claimed: 'success',
+  owned: 'grey',
+  'dry-run': 'info',
+  captcha: 'warning',
+  manual: 'warning',
+  unknown: 'warning',
+  skipped: 'grey',
+  error: 'error',
+  sent: 'success',
+  partial: 'warning',
+};
+
+const options = {
   data: () => ({
     status: { providers: [], stats: { total: 0 }, schedule: null, busy: false },
     logs: [],
@@ -514,12 +541,14 @@ const app = Vue.createApp({
     keys: [],
     keyTab: 'actives',
     keyHeaders: [
-      { title: 'Jeu', key: 'title' },
-      { title: 'À activer sur', key: 'target' },
-      { title: 'Clé', key: 'code' },
-      { title: 'Lien d\'activation', key: 'link', sortable: false },
-      { title: 'État', key: 'status' },
+      { title: t('ui.keys.colGame'), key: 'title' },
+      { title: t('ui.keys.colTarget'), key: 'target' },
+      { title: t('ui.keys.colCode'), key: 'code' },
+      { title: t('ui.keys.colLink'), key: 'link', sortable: false },
+      { title: t('ui.keys.colStatus'), key: 'status' },
     ],
+    // Langues proposées dans les réglages, telles que le serveur les annonce.
+    languages: I18N.languages,
     autoScroll: true,
     setOpen: false,
     setBusy: false,
@@ -528,12 +557,10 @@ const app = Vue.createApp({
     set: { notifyEvents: [] },
     setAvailable: [],
     setForced: {},
-    notifyKinds: [
-      { key: 'claim', label: 'Résultat du claim automatique' },
-      { key: 'failure', label: 'Échec du claim / clé à activer à la main' },
-      { key: 'captcha', label: 'Demande de captcha (lien de déblocage)' },
-      { key: 'available', label: 'Liste des jeux disponibles' },
-    ],
+    notifyKinds: ['claim', 'failure', 'captcha', 'available'].map((key) => ({
+      key,
+      label: t(`ui.notifyKind.${key}`),
+    })),
     // Jeton / provider dont on attend l'ouverture de session : seul ce
     // bouton-là tourne, le reste de l'interface continue de répondre.
     unlocking: null,
@@ -581,13 +608,11 @@ const app = Vue.createApp({
     // Le VNC sert à deux choses très différentes : se connecter, ou lever un
     // blocage (captcha). Le message doit dire laquelle.
     vncHint() {
-      return this.unlockToken
-        ? 'Résous le blocage dans le navigateur (captcha, vérification…), puis clique « C\'est débloqué » : la tâche reprend automatiquement.'
-        : 'Connecte-toi dans le navigateur, puis clique « J\'ai fini » : le VNC se coupe et tout repasse en headless.';
+      return this.unlockToken ? t('ui.vnc.hintUnlock') : t('ui.vnc.hintLogin');
     },
 
     busyLabel() {
-      return this.taskLabel(this.status.current && this.status.current.what) || 'en cours';
+      return this.taskLabel(this.status.current && this.status.current.what) || t('task.busy');
     },
 
     queue() {
@@ -600,32 +625,37 @@ const app = Vue.createApp({
     taskLabel(what) {
       if (!what) return '';
       const [kind, provider] = String(what).split(':');
-      const label = { run: 'claim', detect: 'détection', login: 'connexion', redeem: 'activation des clés',
-                      'check-logins': 'vérification des sessions' }[kind] || kind;
-      return provider ? `${label} ${this.providerLabel(provider)}` : label;
+      const label = t(`task.${kind}`);
+      return provider
+        ? t('task.withProvider', { task: label, provider: this.providerLabel(provider) })
+        : label;
     },
 
     offers: (p) => (p.detected && p.detected.offers) || [],
-    date: (s) => new Date(s).toLocaleDateString('fr-FR'),
-    datetime: (s) => new Date(s).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }),
+    // Dates au format du pays de la langue choisie, pas d'un fr-FR figé.
+    date: (s) => new Date(s).toLocaleDateString(I18N.intlLocale),
+    datetime: (s) =>
+      new Date(s).toLocaleString(I18N.intlLocale, { dateStyle: 'short', timeStyle: 'short' }),
     statusLabel(o) {
-      const s = STATUS[o.status];
-      if (s) return s[0];
-      return o.claimedBefore ? 'déjà traité' : 'détecté';
+      if (STATUS_COLORS[o.status]) return t(`status.${o.status}`);
+      return o.claimedBefore ? t('status.handled') : t('status.detected');
     },
-    statusColor: (st) => (STATUS[st] ? STATUS[st][1] : 'primary'),
+    statusColor: (st) => STATUS_COLORS[st] || 'primary',
 
     // Destination du jeu : GOG, Legacy Games, Epic… ou Luna quand il est
     // jouable directement sans clé.
-    targetLabel: (t) => ({
-      gog: 'GOG', legacy: 'Legacy', epic: 'Epic', steam: 'Steam',
-      microsoft: 'Microsoft', luna: 'Luna',
-    }[t] || t),
+    targetLabel: (target) => t(`target.${target}`),
 
-    targetHint: (t) => (['gog', 'legacy', 'steam', 'microsoft'].includes(t)
-      ? `Clé à activer sur ${t}`
-      : 'Jouable via le compte lié, sans clé'),
-    loginLabel: (p) => (!p.detected ? 'inconnu' : p.detected.loggedIn ? 'connecté' : 'non connecté'),
+    targetHint: (target) =>
+      ['gog', 'legacy', 'steam', 'microsoft'].includes(target)
+        ? t('target.keyOn', { target: t(`target.${target}`) })
+        : t('target.linked'),
+    loginLabel: (p) =>
+      !p.detected
+        ? t('ui.provider.loginUnknown')
+        : p.detected.loggedIn
+          ? t('ui.provider.loggedIn')
+          : t('ui.provider.loggedOut'),
     loginColor: (p) => (!p.detected ? 'grey' : p.detected.loggedIn ? 'success' : 'error'),
 
     toast(text, color = 'info') {
@@ -693,9 +723,9 @@ const app = Vue.createApp({
     async copy(text) {
       try {
         await navigator.clipboard.writeText(text);
-        this.toast('Copié dans le presse-papiers.');
+        this.toast(t('ui.toast.copied'));
       } catch {
-        this.toast('Copie impossible — sélectionne la clé à la main.', 'warning');
+        this.toast(t('ui.toast.copyFailed'), 'warning');
       }
     },
 
@@ -705,7 +735,7 @@ const app = Vue.createApp({
 
     forcedHint(key) {
       const env = this.setForced[key];
-      return env ? `Verrouillé : imposé par ${env} dans .env` : '';
+      return env ? t('ui.settings.forced', { env }) : '';
     },
 
     async openSettings() {
@@ -730,23 +760,30 @@ const app = Vue.createApp({
       const r = await api('/api/notify/test', {});
       this.testing = false;
       if (r.error) return this.toast(r.error, 'error');
-      const ok = r.sent?.length ? `envoyée sur ${r.sent.join(', ')}` : '';
+      const ok = r.sent?.length ? t('ui.toast.notifySent', { channels: r.sent.join(', ') }) : '';
       const ko = r.failed?.length
-        ? `échec ${r.failed.map((f) => f.channel + ' (' + f.error + ')').join(', ')}`
+        ? t('ui.toast.notifyFailed', {
+            details: r.failed.map((f) => f.channel + ' (' + f.error + ')').join(', '),
+          })
         : '';
       this.toast(
-        [ok, ko].filter(Boolean).join(' — ') || 'Aucun canal configuré.',
+        [ok, ko].filter(Boolean).join(' — ') || t('ui.toast.noChannel'),
         r.failed?.length ? 'error' : r.sent?.length ? 'success' : 'warning',
       );
     },
 
     async saveSettings() {
       this.setBusy = true;
+      const before = I18N.language;
       const r = await api('/api/settings', this.set);
       this.setBusy = false;
       if (r.error) return this.toast(r.error, 'error');
       this.setOpen = false;
-      this.toast('Réglages enregistrés.', 'success');
+      // Les libellés sont figés au chargement du dictionnaire : changer de
+      // langue demande un rechargement, plutôt qu'une interface à moitié
+      // traduite.
+      if (r.settings?.language && r.settings.language !== before) return location.reload();
+      this.toast(t('ui.toast.settingsSaved'), 'success');
       this.refresh();
     },
 
@@ -754,12 +791,7 @@ const app = Vue.createApp({
       return (this.status.providers || []).find((p) => p.name === name)?.label || name;
     },
 
-    reasonLabel: (reason) => ({
-      captcha: 'un captcha bloque la navigation',
-      'login-required': 'session expirée, reconnexion nécessaire',
-      manual: 'action manuelle nécessaire',
-      unknown: 'une vérification est nécessaire',
-    }[reason] || reason),
+    reasonLabel: (reason) => t(`reason.${reason}`),
 
     // Ouvre la modale VNC pilotée par le jeton : « C'est débloqué » relance
     // ensuite le claim de ce store.
@@ -767,7 +799,7 @@ const app = Vue.createApp({
     async markClaimed(p, o) {
       const r = await api('/api/claimed', { provider: p.name, id: o.id, title: o.title, url: o.url });
       if (r.error) return this.toast(r.error, 'error');
-      this.toast(`« ${o.title} » marqué comme réclamé.`, 'success');
+      this.toast(t('ui.toast.markedClaimed', { title: o.title }), 'success');
       this.refresh();
       this.loadHistory();
     },
@@ -776,7 +808,7 @@ const app = Vue.createApp({
     async unmarkClaimed(p, o) {
       const r = await api('/api/unclaimed', { provider: p.name, id: o.id });
       if (r.error) return this.toast(r.error, 'error');
-      this.toast(`« ${o.title} » sera retenté au prochain claim.`, 'info');
+      this.toast(t('ui.toast.willRetry', { title: o.title }), 'info');
       this.refresh();
     },
 
@@ -789,13 +821,13 @@ const app = Vue.createApp({
 
     async stop() {
       const r = await api('/api/cancel', {});
-      this.toast(r.cancelled ? 'Arrêt demandé…' : (r.reason || 'rien à arrêter'), 'warning');
+      this.toast(r.cancelled ? t('ui.toast.stopRequested') : r.reason || t('ui.toast.nothingToStop'), 'warning');
       this.refresh();
     },
 
     async dismiss(a) {
       await api('/api/attention/dismiss', { token: a.token });
-      this.toast('Demande écartée.');
+      this.toast(t('ui.toast.dismissed'));
       this.refresh();
     },
 
@@ -826,8 +858,8 @@ const app = Vue.createApp({
       if (r.loggedIn) this.cookieOpen = false;
       this.toast(
         r.loggedIn
-          ? `${r.imported} cookie(s) importé(s) — session ${this.cookieProvider.label} reconnue.`
-          : r.message || `${r.imported} cookie(s) importé(s), mais la session n'est pas reconnue.`,
+          ? t('ui.toast.cookiesOk', { count: r.imported, provider: this.cookieProvider.label })
+          : r.message || t('ui.toast.cookiesKo', { count: r.imported }),
         r.loggedIn ? 'success' : 'warning',
       );
       this.refresh();
@@ -838,33 +870,37 @@ const app = Vue.createApp({
     async archiveKeys(codes, archived) {
       const r = await api('/api/keys/archive', { codes, archived });
       if (r.error) return this.toast(r.error, 'error');
-      this.toast(`${r.count} clé(s) ${archived ? 'archivée(s)' : 'désarchivée(s)'}.`);
+      this.toast(t(archived ? 'ui.toast.keysArchived' : 'ui.toast.keysUnarchived', { count: r.count }));
       this.loadKeys();
       this.refresh();
     },
 
     async redeemKeys() {
       await api('/api/keys/redeem', {});
-      this.toast('Activation des clés en cours…');
+      this.toast(t('ui.toast.redeeming'));
       this.refresh();
     },
 
     async detect(provider) {
       const r = await api('/api/detect', provider ? { provider } : {});
-      this.toast(this.startedLabel(r, provider ? `Détection ${provider}…` : 'Détection en cours…'));
+      this.toast(this.startedLabel(r, provider
+        ? t('ui.toast.detectingProvider', { provider: this.providerLabel(provider) })
+        : t('ui.toast.detecting')));
       this.refresh();
     },
 
     async run(provider) {
       const r = await api('/api/run', provider ? { provider } : {});
-      this.toast(this.startedLabel(r, provider ? `Claim ${provider}…` : 'Claim en cours…'));
+      this.toast(this.startedLabel(r, provider
+        ? t('ui.toast.claimingProvider', { provider: this.providerLabel(provider) })
+        : t('ui.toast.claiming')));
       this.refresh();
     },
 
     // Une demande faite pendant une autre tâche n'est plus refusée : elle
     // attend son tour, et on le dit.
     startedLabel(r, running) {
-      return r.queued ? 'Mis en file — démarrera après la tâche en cours.' : running;
+      return r.queued ? t('ui.toast.queued') : running;
     },
 
     async login(provider) {
@@ -904,12 +940,13 @@ const app = Vue.createApp({
       this.finishing = false;
       this.unlockToken = null;
       this.closeVnc();
+      const provider = this.providerLabel(r.provider);
       this.toast(
         r.resumed
-          ? `${r.provider} : reprise du claim en cours — suis le journal.`
+          ? t('ui.toast.resumed', { provider })
           : r.loggedIn
-            ? `Connecté à ${r.provider} — VNC coupé.`
-            : `${r.provider} toujours pas reconnu, réessaie.`,
+            ? t('ui.toast.loggedIn', { provider })
+            : t('ui.toast.notRecognized', { provider }),
         r.resumed || r.loggedIn ? 'success' : 'warning',
       );
       this.refresh();
@@ -951,16 +988,26 @@ const app = Vue.createApp({
 
     setInterval(() => this.refresh(), 15000);
   },
-});
+};
 
-app.use(Vuetify.createVuetify({
-  theme: {
-    defaultTheme: 'dark',
-    themes: { dark: { colors: { primary: '#6ee7a8', surface: '#171b21', background: '#0f1216' } } },
-  },
-  defaults: { VCard: { rounded: 'lg' } },
-}));
-app.mount('#app');
+// Le dictionnaire est chargé AVANT le montage : sans lui, l'interface
+// afficherait un instant des clés brutes à la place des libellés.
+(async () => {
+  I18N = { ...I18N, ...(await api('/api/i18n')) };
+  document.documentElement.lang = I18N.language;
+
+  const app = Vue.createApp(options);
+  // t() disponible dans tous les templates, comme un filtre global.
+  app.config.globalProperties.t = t;
+  app.use(Vuetify.createVuetify({
+    theme: {
+      defaultTheme: 'dark',
+      themes: { dark: { colors: { primary: '#6ee7a8', surface: '#171b21', background: '#0f1216' } } },
+    },
+    defaults: { VCard: { rounded: 'lg' } },
+  }));
+  app.mount('#app');
+})();
 </script>
 </body>
 </html>

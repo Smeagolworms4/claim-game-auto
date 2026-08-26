@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { config } from './config.js';
 import { makeLogger } from './logger.js';
+import { t } from './i18n.js';
 
 const log = makeLogger('state');
 
@@ -32,7 +33,7 @@ export async function load() {
     if (!cache.attention) cache.attention = {};
     cacheMtime = mtime;
   } catch (err) {
-    if (err.code !== 'ENOENT') log.warn('state illisible, réinitialisation:', err.message);
+    if (err.code !== 'ENOENT') log.warn(t('log.state.unreadable', { error: err.message }));
     cache = empty();
     cacheMtime = 0;
   }
@@ -199,7 +200,7 @@ async function loadHistory() {
     const raw = JSON.parse(await fs.readFile(config.historyFile, 'utf8'));
     historyCache = Array.isArray(raw) ? raw : [];
   } catch (err) {
-    if (err.code !== 'ENOENT') log.warn('historique illisible:', err.message);
+    if (err.code !== 'ENOENT') log.warn(t('log.state.historyUnreadable', { error: err.message }));
     historyCache = [];
   }
   return historyCache;

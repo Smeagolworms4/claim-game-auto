@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config, applySettings, snapshot, forcedSettings } from '../config.js';
 import { makeLogger, recentLogs, logEvents } from '../logger.js';
+import { t, dictionary, language, languageOptions, intlLocale } from '../i18n.js';
 import { runAll, detectAll, redeemPendingKeys, cancel, events as runnerEvents } from '../runner.js';
 import { providers, allNames, capabilities } from '../providers/index.js';
 import * as state from '../state.js';
@@ -166,6 +167,17 @@ async function handleApi(req, res, url) {
       });
     }
 
+    // Dictionnaire complet de la langue active : l'interface le charge une fois
+    // au démarrage et rend tout à partir de là. Même fichier JSON que le
+    // serveur, donc jamais deux traductions divergentes pour un même texte.
+    case 'GET /api/i18n':
+      return json(res, 200, {
+        language: language(),
+        intlLocale: intlLocale(),
+        languages: languageOptions(),
+        dict: dictionary(),
+      });
+
     case 'GET /api/settings':
       return json(res, 200, { settings: snapshot(), forced: forcedSettings(), available: allNames });
 
@@ -183,7 +195,7 @@ async function handleApi(req, res, url) {
       if (`${applied.cron}|${applied.cronDetect}` !== before) {
         rescheduleHook?.({ cron: applied.cron, cronDetect: applied.cronDetect });
       }
-      log.info('réglages mis à jour');
+      log.info(t('log.web.settingsUpdated'));
       return json(res, 200, { settings: applied });
     }
 
@@ -202,7 +214,7 @@ async function handleApi(req, res, url) {
           at: new Date().toISOString(),
         };
         if (result.loggedIn) {
-          detectAll(provider).catch((err) => log.warn('détection post-import:', err.message));
+          detectAll(provider).catch((err) => log.warn(t('log.web.detectAfterImport', { error: err.message })));
         }
         return json(res, 200, result);
       } catch (err) {
@@ -221,16 +233,16 @@ async function handleApi(req, res, url) {
       // Un jeu récupéré à la main (typiquement quand un captcha bloque le
       // claim automatique) : on l'enregistre pour ne plus le retenter.
       const { provider, id, title, url } = await readBody(req);
-      if (!provider || !id) return json(res, 400, { error: 'provider et id requis' });
+      if (!provider || !id) return json(res, 400, { error: t('error.providerAndIdRequired') });
       await state.markClaimed(provider, id, { title, url, manual: true });
-      await state.addHistory({ provider, title, url, status: 'claimed', message: 'marqué à la main' });
+      await state.addHistory({ provider, title, url, status: 'claimed', message: t('web.history.manual') });
       const cached = lastDetection.byProvider[provider];
       const offer = cached?.offers?.find((o) => o.id === id);
       if (offer) {
         offer.claimedBefore = true;
         offer.status = 'owned';
       }
-      log.info(`${provider} : « ${title || id} » marqué comme réclamé`);
+      log.info(t('log.web.markedClaimed', { provider, title: title || id }));
       return json(res, 200, { ok: true });
     }
 
@@ -238,14 +250,14 @@ async function handleApi(req, res, url) {
       // Symétrique du marquage manuel : sert à corriger un faux « possédé »
       // pour que l'offre soit de nouveau tentée.
       const { provider, id } = await readBody(req);
-      if (!provider || !id) return json(res, 400, { error: 'provider et id requis' });
+      if (!provider || !id) return json(res, 400, { error: t('error.providerAndIdRequired') });
       const removed = await state.unmarkClaimed(provider, id);
       const offer = lastDetection.byProvider[provider]?.offers?.find((o) => o.id === id);
       if (offer) {
         offer.claimedBefore = false;
         delete offer.status;
       }
-      log.info(`${provider} : « ${id} » remis en attente`);
+      log.info(t('log.web.unmarked', { provider, id }));
       return json(res, 200, { removed });
     }
 
@@ -254,19 +266,22 @@ async function handleApi(req, res, url) {
       // l'interface pour contrôler que PUBLIC_URL est correct.
       const link = config.publicUrl || `http://localhost:${config.webPort}`;
       const result = await notify(
-        '🔔 claim-auto — test',
+        t('notify.test.title'),
         [
-          'Ceci est une notification de test.',
-          `Interface : ${link}`,
-          config.publicUrl ? '' : '(PUBLIC_URL non défini : ce lien ne marchera que depuis cette machine)',
+          t('notify.test.body'),
+          t('notify.test.interface', { url: link }),
+          config.publicUrl ? '' : t('notify.test.noPublicUrl'),
         ]
           .filter(Boolean)
           .join('\n'),
       );
       log.info(
-        'notification de test —',
-        `envoyée: ${result.sent.join(', ') || 'aucun'}`,
-        result.failed.length ? `| échecs: ${result.failed.map((f) => f.channel).join(', ')}` : '',
+        t('log.web.testNotify', {
+          sent: result.sent.join(', ') || t('common.none'),
+          failed: result.failed.length
+            ? t('log.web.testNotifyFailed', { channels: result.failed.map((f) => f.channel).join(', ') })
+            : '',
+        }),
       );
       return json(res, 200, { ...result, link });
     }
@@ -276,9 +291,9 @@ async function handleApi(req, res, url) {
 
     case 'POST /api/attention/dismiss': {
       const { token } = await readBody(req);
-      if (!token) return json(res, 400, { error: 'jeton manquant' });
+      if (!token) return json(res, 400, { error: t('error.tokenMissing') });
       await state.dropAttention([token]);
-      log.info('demande d\'intervention écartée');
+      log.info(t('log.web.attentionDismissed'));
       return json(res, 200, { dismissed: true });
     }
 
@@ -288,14 +303,14 @@ async function handleApi(req, res, url) {
     case 'POST /api/keys/archive': {
       const { code, codes, archived = true } = await readBody(req);
       const cibles = codes || (code ? [code] : []);
-      if (!cibles.length) return json(res, 400, { error: 'code(s) requis' });
+      if (!cibles.length) return json(res, 400, { error: t('error.codesRequired') });
       for (const c of cibles) await state.archiveKey(c, archived);
-      log.info(`${cibles.length} clé(s) ${archived ? 'archivée(s)' : 'désarchivée(s)'}`);
+      log.info(t(archived ? 'log.web.keysArchived' : 'log.web.keysUnarchived', { count: cibles.length }));
       return json(res, 200, { count: cibles.length, archived });
     }
 
     case 'POST /api/keys/redeem': {
-      redeemPendingKeys().catch((err) => log.error('activation clés:', err.message));
+      redeemPendingKeys().catch((err) => log.error(t('log.web.redeemFailed', { error: err.message })));
       return json(res, 202, { started: true });
     }
 
@@ -307,14 +322,16 @@ async function handleApi(req, res, url) {
       // Occupé *avant* de lancer : sinon la tâche se voit elle-même et
       // l'interface annonce une mise en file alors qu'elle vient de démarrer.
       const queued = lock.isBusy();
-      detectAll(provider || null).catch((err) => log.error('détection:', err.message));
+      detectAll(provider || null).catch((err) => log.error(t('log.web.detectFailed', { error: err.message })));
       return json(res, 202, { started: true, queued });
     }
 
     case 'POST /api/run': {
       const { provider } = await readBody(req);
       const queued = lock.isBusy();
-      runAll({ claim: true, only: provider || null }).catch((err) => log.error('run:', err.message));
+      runAll({ claim: true, only: provider || null }).catch((err) =>
+        log.error(t('log.web.runFailed', { error: err.message })),
+      );
       return json(res, 202, { started: true, queued });
     }
 
@@ -339,7 +356,7 @@ async function handleApi(req, res, url) {
           at: new Date().toISOString(),
         };
         if (result.loggedIn) {
-          detectAll(result.provider).catch((err) => log.warn('détection post-login:', err.message));
+          detectAll(result.provider).catch((err) => log.warn(t('log.web.detectAfterLogin', { error: err.message })));
         }
       }
       return json(res, 200, result);
@@ -394,7 +411,7 @@ async function handleApi(req, res, url) {
       // c'est ce qui permet d'envoyer le lien par Discord/SMS.
       const unlock = url.pathname.match(/^\/api\/unlock\/([a-f0-9]{16,})\/(start|finish|keepalive)$/);
       if (unlock && req.method === 'POST') return handleUnlock(res, unlock[1], unlock[2]);
-      return json(res, 404, { error: 'route inconnue' });
+      return json(res, 404, { error: t('error.unknownRoute') });
     }
   }
 }
@@ -402,7 +419,7 @@ async function handleApi(req, res, url) {
 /** Ouvre / referme une session de déblocage désignée par son jeton. */
 async function handleUnlock(res, token, action) {
   const entry = await attention.get(token);
-  if (!entry) return json(res, 404, { error: 'lien inconnu ou expiré' });
+  if (!entry) return json(res, 404, { error: t('error.unknownOrExpiredLink') });
   const label = providers[entry.provider]?.label || entry.provider;
 
   if (action === 'keepalive') {
@@ -434,8 +451,10 @@ async function handleUnlock(res, token, action) {
   };
 
   await attention.resolve(token);
-  log.info(`déblocage ${entry.provider} validé — reprise du claim`);
-  runAll({ claim: true, only: entry.provider }).catch((err) => log.error('reprise:', err.message));
+  log.info(t('log.web.resumed', { provider: entry.provider }));
+  runAll({ claim: true, only: entry.provider }).catch((err) =>
+    log.error(t('log.web.resumeFailed', { error: err.message })),
+  );
 
   return json(res, 200, { ...result, label, resumed: true });
 }
@@ -521,7 +540,7 @@ function proxyToNovnc(req, res, url) {
   );
   upstream.on('error', () => {
     if (!res.headersSent) res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' });
-    res.end('VNC non démarré');
+    res.end(t('error.vncNotStarted'));
   });
   req.pipe(upstream);
 }
@@ -550,7 +569,7 @@ export function startWebServer() {
     const unlockToken = req.url.match(/^\/(?:api\/)?unlock\/([a-f0-9]{16,})/)?.[1] || null;
     const isUnlock = Boolean(unlockToken);
     if (!isUnlock && !(await isAllowed(req))) {
-      res.writeHead(401, { 'www-authenticate': 'Basic realm="claim-auto"' }).end('Auth requise');
+      res.writeHead(401, { 'www-authenticate': 'Basic realm="claim-auto"' }).end(t('error.authRequired'));
       return;
     }
 
@@ -601,13 +620,13 @@ export function startWebServer() {
   server.on('upgrade', async (req, socket, head) => {
     if (!/^\/(vnc\/)?websockify/.test(req.url)) return socket.destroy();
     if (!(await isAllowed(req))) {
-      log.warn('WebSocket VNC refusé : authentification manquante');
+      log.warn(t('log.web.vncDenied'));
       socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
       return socket.destroy();
     }
     proxyUpgrade(req, socket, head);
   });
 
-  server.listen(config.webPort, () => log.info(`interface web sur http://0.0.0.0:${config.webPort}`));
+  server.listen(config.webPort, () => log.info(t('log.web.listening', { port: config.webPort })));
   return server;
 }

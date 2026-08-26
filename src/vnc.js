@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { config } from './config.js';
 import { makeLogger } from './logger.js';
+import { t } from './i18n.js';
 
 const log = makeLogger('vnc');
 const exec = promisify(execFile);
@@ -24,8 +25,8 @@ const alive = (p) => Boolean(p && p.exitCode === null && !p.killed);
 
 const spawnBg = (bin, args) => {
   const p = spawn(bin, args, { stdio: 'ignore', detached: false });
-  p.on('exit', (code) => log.debug(`${bin} terminé (${code})`));
-  p.on('error', (err) => log.error(`${bin}:`, err.message));
+  p.on('exit', (code) => log.debug(t('log.vnc.exited', { bin, code })));
+  p.on('error', (err) => log.error(t('log.vnc.failed', { bin, error: err.message })));
   return p;
 };
 
@@ -41,7 +42,7 @@ export async function ensureDisplay() {
       /* pas encore démarré */
     }
   }
-  if (!(await has('Xvfb'))) throw new Error('Xvfb absent (hors Docker ?)');
+  if (!(await has('Xvfb'))) throw new Error(t('error.noXvfb'));
 
   // Verrou d'un X précédent (survit à un `docker restart`) : le test
   // xdpyinfo ci-dessus a échoué, donc plus aucun serveur ne tourne.
@@ -74,7 +75,7 @@ export async function start() {
     return status();
   }
 
-  if (!(await has('x11vnc'))) throw new Error('x11vnc absent');
+  if (!(await has('x11vnc'))) throw new Error(t('error.noX11vnc'));
   procs.x11vnc = spawnBg('x11vnc', [
     '-display', config.display,
     '-rfbport', String(config.vncPort),
@@ -90,7 +91,7 @@ export async function start() {
 
   startedAt = new Date().toISOString();
   await new Promise((r) => setTimeout(r, 1000));
-  log.info(`noVNC dispo sur le port ${config.novncPort}`);
+  log.info(t('log.vnc.ready', { port: config.novncPort }));
   resetIdle();
   return status();
 }
@@ -103,7 +104,7 @@ export function stop() {
     procs[key] = null;
   }
   startedAt = null;
-  log.info('VNC arrêté');
+  log.info(t('log.vnc.stopped'));
   return status();
 }
 
@@ -112,7 +113,7 @@ export function resetIdle() {
   if (!config.vncIdleTimeout) return;
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => {
-    log.info('VNC inactif, extinction');
+    log.info(t('log.vnc.idle'));
     stop();
   }, config.vncIdleTimeout);
 }

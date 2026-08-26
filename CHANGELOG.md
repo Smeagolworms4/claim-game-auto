@@ -4,6 +4,31 @@ Les versions suivent [SemVer](https://semver.org/lang/fr/). Chaque tag `vX.Y.Z`
 publie l'image correspondante sur
 [Docker Hub](https://hub.docker.com/r/smeagolworms4/claim-game-auto).
 
+## 1.2.0 — 2026-08-26
+
+L'application parle six langues.
+
+### Ajouté
+
+- **Interface, journal et notifications en français, anglais, espagnol, italien,
+  portugais et allemand.** La langue se choisit en haut des réglages, ou se fige
+  avec `APP_LANGUAGE` ; sans rien, elle est déduite de `LOCALE` (`fr-FR` → `fr`).
+  Le changement s'applique tout de suite au journal et aux notifications, et
+  recharge la page pour que rien ne reste à moitié traduit.
+- **Un dictionnaire JSON par langue** dans `src/locales/`, chargé une fois au
+  démarrage et servi au navigateur par `GET /api/i18n` : interface et serveur
+  lisent le même fichier, donc ils ne peuvent pas diverger sur une formulation.
+  Une clé manquante retombe sur l'anglais au lieu de casser la page. Ajouter une
+  langue = un fichier de plus et son code dans `LANGUAGES` (`src/config.js`).
+
+### Modifié
+
+- Les dates de l'interface suivent la langue choisie (`fr-FR`, `de-DE`…) au lieu
+  d'un `fr-FR` codé en dur.
+- Les statuts de notification enregistrés dans l'historique sont désormais des
+  clés (`sent`, `partial`) traduites à l'affichage, et non plus du texte français
+  figé au moment de l'envoi.
+
 ## 1.1.0 — 2026-08-14
 
 Un passage bloqué n'immobilise plus rien : ni les autres jeux, ni les autres

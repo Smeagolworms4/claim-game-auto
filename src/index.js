@@ -1,6 +1,7 @@
 import { Cron } from 'croner';
 import { config, applySettings } from './config.js';
 import { log } from './logger.js';
+import { t } from './i18n.js';
 import { runAll, detectAll } from './runner.js';
 import { allNames } from './providers/index.js';
 import * as state from './state.js';
@@ -11,22 +12,11 @@ import { startWebServer, onReschedule } from './web/server.js';
 
 const [, , cmd = 'daemon', arg] = process.argv;
 
-const usage = () => {
-  console.log(`
-claim-auto — claim automatique des jeux gratuits
-
-  daemon              interface web + planification (défaut)
-  run [provider]      un passage de claim immédiat
-  detect [provider]   détection seule, sans rien réclamer
-  login <provider>    ouvre une session de connexion (VNC) et attend
-  status              résumé de l'état local
-
-  providers: ${allNames.join(', ')}
-`);
-};
+const usage = () => console.log(t('cli.usage', { providers: allNames.join(', ') }));
 
 async function main() {
-  // Les réglages enregistrés depuis l'interface surchargent .env.
+  // Les réglages enregistrés depuis l'interface surchargent .env : la langue en
+  // fait partie, donc tout ce qui suit parle déjà la bonne.
   applySettings(await state.settings());
 
   switch (cmd) {
@@ -40,8 +30,11 @@ async function main() {
     case 'detect': {
       const { results } = await detectAll(arg || null);
       for (const r of results) {
-        console.log(`\n${(r.label || r.provider).toUpperCase()} — ${r.status}${r.reason ? ` (${r.reason})` : ''}`);
-        for (const o of r.offers || []) console.log(`  · ${o.title}${o.claimedBefore ? ' (déjà traité)' : ''}`);
+        const etat = t(`status.${r.status}`);
+        console.log(`\n${(r.label || r.provider).toUpperCase()} — ${etat}${r.reason ? ` (${r.reason})` : ''}`);
+        for (const o of r.offers || []) {
+          console.log(`  · ${o.title}${o.claimedBefore ? t('cli.alreadyHandled') : ''}`);
+        }
       }
       break;
     }
@@ -49,11 +42,11 @@ async function main() {
     case 'login': {
       if (!arg) return usage();
       await loginSession.start(arg);
-      log.info(`Ouvre http://localhost:${config.novncPort}/vnc.html pour te connecter.`);
-      log.info('Appuie sur Ctrl+C une fois connecté (le profil est sauvegardé).');
+      log.info(t('log.login.openVnc', { port: config.novncPort }));
+      log.info(t('log.login.ctrlC'));
       await new Promise((resolve) => process.on('SIGINT', resolve));
       const res = await loginSession.finish();
-      log.info(res.loggedIn ? 'connecté ✅' : 'connexion non confirmée');
+      log.info(res.loggedIn ? t('log.login.connected') : t('log.login.notConfirmed'));
       break;
     }
 
@@ -73,21 +66,29 @@ async function main() {
       const schedule = (kind, pattern) => {
         jobs[kind]?.stop();
         jobs[kind] = null;
+        // Le libellé de la planification suit la langue configurée, comme le
+        // reste du journal.
+        const quoi = t(`schedule.${kind}`);
         if (!pattern || !String(pattern).trim()) {
-          log.info(`planification ${kind} désactivée`);
+          log.info(t('log.daemon.scheduleOff', { kind: quoi }));
           return;
         }
         const task = () =>
           (kind === 'claim' ? runAll({ claim: true }) : detectAll()).catch((err) =>
-            log.error(`run ${kind} planifié:`, err.message),
+            log.error(t('log.daemon.scheduledRunFailed', { kind: quoi, error: err.message })),
           );
         try {
           jobs[kind] = new Cron(pattern, { timezone: config.timezone }, task);
           log.info(
-            `planification ${kind} "${pattern}" (${config.timezone}) — prochain passage : ${jobs[kind].nextRun()?.toISOString()}`,
+            t('log.daemon.scheduled', {
+              kind: quoi,
+              pattern,
+              timezone: config.timezone,
+              next: jobs[kind].nextRun()?.toISOString(),
+            }),
           );
         } catch (err) {
-          log.error(`cron ${kind} invalide ("${pattern}"):`, err.message);
+          log.error(t('log.daemon.cronInvalid', { kind: quoi, pattern, error: err.message }));
         }
       };
 
@@ -97,25 +98,31 @@ async function main() {
         schedule('claim', cron);
         schedule('detect', cronDetect);
       });
-      log.info(`providers: ${config.providers.join(', ')} | navigateur: ${config.browser} | headless: ${config.headless}`);
+      log.info(t('log.daemon.providers', {
+        providers: config.providers.join(', '),
+        browser: config.browser,
+        headless: config.headless,
+      }));
 
       if (config.runOnStart) {
-        runAll({ claim: true }).catch((err) => log.error('run initial:', err.message));
+        runAll({ claim: true }).catch((err) =>
+          log.error(t('log.daemon.initialRunFailed', { error: err.message })),
+        );
       } else {
         // Alimente l'interface web dès le démarrage sans rien réclamer.
-        detectAll().catch((err) => log.warn('détection initiale:', err.message));
+        detectAll().catch((err) => log.warn(t('log.daemon.initialDetectFailed', { error: err.message })));
       }
 
       // Rappels : on repasse toutes les 30 min, la relance elle-même n'a lieu
       // qu'après le délai configuré (ATTENTION_REMIND).
       const reminder = setInterval(
-        () => attention.remindPending().catch((err) => log.warn('rappel:', err.message)),
+        () => attention.remindPending().catch((err) => log.warn(t('log.daemon.remindFailed', { error: err.message }))),
         30 * 60 * 1000,
       );
 
       const bye = async () => {
         clearInterval(reminder);
-        log.info('arrêt…');
+        log.info(t('log.daemon.stopping'));
         jobs.claim?.stop();
         jobs.detect?.stop();
         await loginSession.finish().catch(() => {});

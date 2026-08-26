@@ -1,4 +1,5 @@
 import { makeLogger } from './logger.js';
+import { t } from './i18n.js';
 import { launchContext, newPage } from './browser.js';
 import { getProvider } from './providers/index.js';
 import { withLock } from './lock.js';
@@ -91,7 +92,7 @@ export function parseCookies(input, provider) {
     });
   }
 
-  if (!out.length) throw new Error('aucun cookie exploitable dans l\'import');
+  if (!out.length) throw new Error(t('error.noUsableCookie'));
   return out;
 }
 
@@ -102,7 +103,7 @@ export function parseCookies(input, provider) {
  */
 export async function importCookies(provider, input) {
   const handler = getProvider(provider);
-  if (!handler) throw new Error(`provider inconnu: ${provider}`);
+  if (!handler) throw new Error(t('error.unknownProvider', { provider }));
   const cookies = parseCookies(input, provider);
 
   return withLock(`cookies:${provider}`, async () => {
@@ -110,14 +111,14 @@ export async function importCookies(provider, input) {
     const context = await launchContext(provider, { headless: true });
     try {
       await context.addCookies(cookies);
-      log.info(`${cookies.length} cookie(s) importé(s) pour ${provider}`);
+      log.info(t('log.cookies.imported', { count: cookies.length, provider }));
 
       // Diagnostic utile : l'export contenait-il le cookie de session ?
       const expected = SESSION_COOKIES[provider] || [];
       const names = new Set(cookies.map((c) => c.name));
       const missingSession = expected.length > 0 && !expected.some((n) => names.has(n));
       if (missingSession) {
-        log.warn(`aucun cookie de session pour ${provider} — attendu : ${expected.join(' ou ')}`);
+        log.warn(t('log.cookies.noSessionCookie', { provider, expected: expected.join(t('common.or')) }));
       }
 
       let loggedIn = null;
@@ -131,8 +132,7 @@ export async function importCookies(provider, input) {
         missingSession,
         expected,
         message: missingSession
-          ? `Aucun cookie de session : il faut ${expected.join(' ou ')}. Exporte depuis la page ` +
-            'du store en étant connecté, avec une extension qui inclut les cookies httpOnly.'
+          ? t('cookies.missingSession', { expected: expected.join(t('common.or')) })
           : null,
       };
     } finally {

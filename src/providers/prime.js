@@ -1,5 +1,6 @@
 import { config } from '../config.js';
 import { makeLogger } from '../logger.js';
+import { t } from '../i18n.js';
 import { anyVisible, clickFirst, sleep } from '../browser.js';
 
 const log = makeLogger('prime');
@@ -45,13 +46,13 @@ export default {
       // Filet de sécurité : la page /details ne porte pas de buy-box.
       await page.goto(offer.url.replace(/\/details(\?|$)/, '$1'), { waitUntil: 'domcontentloaded' });
     } else if (!(await openFromList(page, offer))) {
-      return { status: 'manual', message: `à réclamer à la main sur ${HOME}` };
+      return { status: 'manual', message: t('provider.prime.manualOnSite', { url: HOME }) };
     }
     await sleep(3000);
 
     const cta = page.locator('[data-a-target="buy-box_call-to-action"]').first();
     if (!(await cta.isVisible({ timeout: 15000 }).catch(() => false))) {
-      return { status: 'unknown', message: 'buy-box introuvable' };
+      return { status: 'unknown', message: t('provider.prime.buyBoxMissing') };
     }
 
     // Déjà récupéré : on remonte quand même la clé, qui reste à activer sur le
@@ -59,23 +60,29 @@ export default {
     // de l'outil : leur clé n'a jamais été enregistrée.
     let state = await readClaimState(page);
     if (state.claimed) {
-      const t = state.target || offer.target || (await detectTarget(page, offer));
+      // `cible` et pas `t` : t() est la fonction de traduction, la masquer ici
+      // casserait tous les messages de cette branche.
+      const cible = state.target || offer.target || (await detectTarget(page, offer));
       return {
         status: 'owned',
         code: state.code,
-        target: t,
+        target: cible,
         redeemUrl: state.redeemUrl,
-        message: state.code ? `clé ${t || 'partenaire'} déjà émise` : undefined,
+        message: state.code
+          ? t('provider.prime.keyAlreadyIssued', { target: cible || t('target.partner') })
+          : undefined,
       };
     }
 
     // Bouton désactivé sans bloc claim-state : offre indisponible (région,
     // Prime expiré…), et non « déjà prise ».
     if (await cta.isDisabled().catch(() => false)) {
-      return { status: 'skipped', message: 'offre indisponible (bouton désactivé)' };
+      return { status: 'skipped', message: t('provider.prime.offerUnavailable') };
     }
 
-    await cta.click({ timeout: 10000 }).catch((err) => log.warn('clic:', err.message.split('\n')[0]));
+    await cta
+      .click({ timeout: 10000 })
+      .catch((err) => log.warn(t('log.prime.clickFailed', { error: err.message.split('\n')[0] })));
 
     // Seuls GOG, Legacy Games (et Steam/Microsoft) émettent une clé. Les offres
     // Epic passent par un compte lié : inutile d'attendre un code qui
@@ -84,17 +91,23 @@ export default {
     const expectsKey = ['gog', 'legacy', 'steam', 'microsoft'].includes(expected);
     // 'luna' et 'epic' : jouables via le compte lié, aucune clé émise.
     if (!expectsKey) {
-      log.info(offer.title, `→ ${expected || 'store interne'} : pas de clé, compte lié`);
+      log.info(t('log.prime.noKeyLinkedAccount', {
+        title: offer.title,
+        target: expected || t('target.internal'),
+      }));
     }
 
     state = await waitClaimState(page, { timeout: expectsKey ? 40000 : 12000, needCode: expectsKey });
     const target = state.target || expected;
 
     if (state.code) {
-      log.info(offer.title, `→ clé à activer sur ${target || 'le store partenaire'}`);
+      log.info(t('log.prime.keyToRedeem', {
+        title: offer.title,
+        target: target || t('target.partnerStore'),
+      }));
       return {
         status: 'claimed',
-        message: `clé ${target || 'partenaire'}`,
+        message: t('provider.prime.keyFor', { target: target || t('target.partner') }),
         code: state.code,
         target,
         redeemUrl: state.redeemUrl,
@@ -112,7 +125,7 @@ export default {
     if (linking) {
       return {
         status: 'manual',
-        message: `compte ${target || 'externe'} à lier — ouvre le VNC ou la page Amazon`,
+        message: t('provider.prime.linkAccount', { target: target || t('target.external') }),
         target,
       };
     }
@@ -120,8 +133,8 @@ export default {
     return {
       status: 'unknown',
       message: expectsKey
-        ? 'aucune clé trouvée après le clic'
-        : 'récupération non confirmée après le clic',
+        ? t('provider.prime.noKeyFound')
+        : t('provider.prime.notConfirmed'),
       target,
     };
   },
@@ -222,7 +235,7 @@ async function waitClaimState(page, { timeout = 40000, needCode = true } = {}) {
   }
   if (done(state)) return state;
 
-  log.debug('claim-state absent, rechargement de la page');
+  log.debug(t('log.prime.claimStateMissing'));
   await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
   await sleep(6000);
   return readClaimState(page);
@@ -287,7 +300,7 @@ async function openFromList(page, offer) {
 
   const action = card.locator('[data-a-target="FGWPOffer"]').first();
   if (!(await action.count().catch(() => 0))) {
-    log.warn('ni fiche ni bouton pour', offer.title);
+    log.warn(t('log.prime.noCardNoButton', { title: offer.title }));
     return false;
   }
   const clicked = await action
@@ -295,7 +308,7 @@ async function openFromList(page, offer) {
     .then(() => true)
     .catch(() => action.dispatchEvent('click').then(() => true).catch(() => false));
   if (!clicked) {
-    log.warn('bouton non actionnable pour', offer.title);
+    log.warn(t('log.prime.buttonStuck', { title: offer.title }));
     return false;
   }
   await sleep(4000);
@@ -310,7 +323,7 @@ async function collect(page, dataType, listTarget) {
   const listSel = `div[data-a-target="offer-list-${listTarget}"]`;
   const list = page.locator(listSel).first();
   if (!(await list.isVisible({ timeout: 8000 }).catch(() => false))) {
-    log.warn(`liste ${listTarget} introuvable`);
+    log.warn(t('log.prime.listMissing', { list: listTarget }));
     return [];
   }
 

@@ -1,0 +1,547 @@
+{
+  "common": {
+    "unknown": "desconocido",
+    "none": "ninguno",
+    "or": " o ",
+    "and": " y ",
+    "yes": "sí",
+    "no": "no"
+  },
+  "status": {
+    "claimed": "reclamado",
+    "owned": "ya en propiedad",
+    "dry-run": "simulación",
+    "captcha": "captcha",
+    "manual": "acción manual",
+    "unknown": "por comprobar",
+    "skipped": "omitido",
+    "error": "error",
+    "pending": "pendiente",
+    "redeemed": "canjeada",
+    "sent": "enviada",
+    "partial": "parcial",
+    "detected": "detectado",
+    "handled": "ya tratado",
+    "ok": "ok"
+  },
+  "reason": {
+    "captcha": "un captcha bloquea la navegación",
+    "login-required": "sesión caducada, hay que volver a iniciar sesión",
+    "manual": "se necesita una acción manual",
+    "unknown": "hace falta una comprobación"
+  },
+  "task": {
+    "run": "reclamación",
+    "detect": "detección",
+    "login": "inicio de sesión",
+    "redeem": "canje de claves",
+    "check-logins": "comprobación de sesiones",
+    "cookies": "importación de cookies",
+    "busy": "en curso",
+    "withProvider": "{task} {provider}"
+  },
+  "schedule": {
+    "claim": "reclamación",
+    "detect": "detección"
+  },
+  "target": {
+    "gog": "GOG",
+    "legacy": "Legacy",
+    "epic": "Epic",
+    "steam": "Steam",
+    "microsoft": "Microsoft",
+    "luna": "Luna",
+    "keyOn": "Clave para canjear en {target}",
+    "linked": "Jugable con la cuenta vinculada, sin clave",
+    "partner": "asociada",
+    "external": "externa",
+    "internal": "tienda interna",
+    "partnerStore": "la tienda asociada"
+  },
+  "cli": {
+    "usage": "\nclaim-auto — reclamación automática de juegos gratuitos\n\n  daemon              interfaz web + planificación (por defecto)\n  run [provider]      una pasada de reclamación inmediata\n  detect [provider]   solo detección, sin reclamar nada\n  login <provider>    abre una sesión de inicio de sesión (VNC) y espera\n  status              resumen del estado local\n\n  providers: {providers}\n",
+    "alreadyHandled": " (ya tratado)"
+  },
+  "log": {
+    "daemon": {
+      "scheduleOff": "planificación {kind} desactivada",
+      "scheduled": "planificación {kind} \"{pattern}\" ({timezone}) — próxima pasada: {next}",
+      "cronInvalid": "cron {kind} no válido (\"{pattern}\"): {error}",
+      "scheduledRunFailed": "pasada {kind} planificada: {error}",
+      "providers": "providers: {providers} | navegador: {browser} | headless: {headless}",
+      "initialRunFailed": "pasada inicial: {error}",
+      "initialDetectFailed": "detección inicial: {error}",
+      "remindFailed": "recordatorio: {error}",
+      "stopping": "apagando…"
+    },
+    "login": {
+      "openVnc": "Abre http://localhost:{port}/vnc.html para iniciar sesión.",
+      "ctrlC": "Pulsa Ctrl+C cuando hayas iniciado sesión (el perfil se guarda).",
+      "connected": "sesión iniciada ✅",
+      "notConfirmed": "inicio de sesión no confirmado",
+      "interrupt": "interrumpiendo « {what} » para abrir la sesión {provider}",
+      "prepareUnlockFailed": "preparación del desbloqueo: {error}",
+      "navUnlockFailed": "navegación de desbloqueo: {error}",
+      "openLoginFailed": "apertura del inicio de sesión: {error}",
+      "navLoginFailed": "navegación de inicio de sesión: {error}",
+      "opened": "sesión de inicio abierta para {label} — puerto noVNC {port}",
+      "checkFailed": "comprobación de sesión: {error}",
+      "closed": "sesión {provider} cerrada — conectado: {loggedIn}"
+    },
+    "browser": {
+      "noChrome": "Google Chrome no disponible ({arch}) — se usa el Chromium de Playwright",
+      "engineSwitch": "perfil {profile}: motor {from} → {to}, hay que volver a iniciar sesión",
+      "crashFlags": "marcas de fallo limpiadas: {file}",
+      "staleLock": "bloqueo huérfano eliminado: {file}",
+      "uaUnknown": "user agent no determinado: {error}",
+      "screenshot": "captura: {name}",
+      "cloudflarePurged": "tokens de Cloudflare purgados: {names}"
+    },
+    "state": {
+      "unreadable": "estado ilegible, reinicializando: {error}",
+      "historyUnreadable": "historial ilegible: {error}"
+    },
+    "vnc": {
+      "exited": "{bin} terminado ({code})",
+      "failed": "{bin}: {error}",
+      "ready": "noVNC disponible en el puerto {port}",
+      "stopped": "VNC detenido",
+      "idle": "VNC inactivo, apagando"
+    },
+    "cookies": {
+      "imported": "{count} cookie(s) importada(s) para {provider}",
+      "noSessionCookie": "ninguna cookie de sesión para {provider} — se esperaba: {expected}"
+    },
+    "attention": {
+      "duplicate": "solicitud ya pendiente para {provider} ({reason})",
+      "required": "se requiere intervención en {provider}: {why}",
+      "reminded": "recordatorio enviado para {provider}"
+    },
+    "notify": {
+      "disabled": "notificación {kind} desactivada",
+      "channelFailed": "fallo de notificación {channel}: {error}"
+    },
+    "runner": {
+      "pageResetFailed": "página no reinicializada: {error}",
+      "cancelRequested": "cancelación solicitada",
+      "notLoggedIn": "sin sesión — inicia sesión desde la interfaz web (VNC)",
+      "offersFound": "{count} oferta(s) detectada(s)",
+      "cancelled": "cancelado",
+      "alreadyClaimed": "ya reclamado: {title}",
+      "claiming": "reclamando: {title}",
+      "claimedOk": "✅ {title}",
+      "inLibrary": "ya está en la biblioteca: {title}",
+      "offerStatus": "{title} → {status}",
+      "offerStatusMessage": "{title} → {status} ({message})",
+      "blocked": "reclamación bloqueada {title} → {error}",
+      "claimFailed": "fallo de reclamación {title} → {error}",
+      "cancelSkip": "cancelación: se omiten las tiendas restantes",
+      "start": "inicio ({mode}): {providers}",
+      "done": "terminado — {claimed} juego(s) reclamado(s), {errors} error(es)",
+      "alreadyScheduled": "{what} ya en curso o en cola — solicitud ignorada",
+      "keysToRedeem": "{count} clave(s) por canjear",
+      "keyRedeemFailed": "canje de claves: {error}",
+      "keyPending": "clave {title} pendiente: hace falta iniciar sesión en {target}",
+      "keyRedeemed": "🔑 clave canjeada: {title}",
+      "keyCaptcha": "captcha al canjear {title}",
+      "keyStatus": "clave {title} → {status}",
+      "keyStatusMessage": "clave {title} → {status} ({message})",
+      "keyError": "canje de clave: {error}",
+      "checkLoginFailed": "comprobación de sesión {provider}: {error}"
+    },
+    "web": {
+      "settingsUpdated": "ajustes actualizados",
+      "detectAfterImport": "detección tras la importación: {error}",
+      "detectAfterLogin": "detección tras el inicio de sesión: {error}",
+      "markedClaimed": "{provider}: « {title} » marcado como reclamado",
+      "unmarked": "{provider}: « {id} » vuelve a pendiente",
+      "testNotify": "notificación de prueba — enviada: {sent}{failed}",
+      "testNotifyFailed": " | fallos: {channels}",
+      "attentionDismissed": "solicitud de intervención descartada",
+      "keysArchived": "{count} clave(s) archivada(s)",
+      "keysUnarchived": "{count} clave(s) desarchivada(s)",
+      "redeemFailed": "canje de claves: {error}",
+      "detectFailed": "detección: {error}",
+      "runFailed": "pasada: {error}",
+      "resumed": "desbloqueo de {provider} validado — se reanuda la reclamación",
+      "resumeFailed": "reanudación: {error}",
+      "vncDenied": "WebSocket VNC rechazado: falta autenticación",
+      "listening": "interfaz web en http://0.0.0.0:{port}"
+    },
+    "epic": {
+      "consentClosed": "consentimiento OneTrust cerrado con {selector}",
+      "consentStuck": "modal de consentimiento persistente — cierre forzado",
+      "interstitial": "intersticial superado: {name}",
+      "challengeStuck": "desafío de Cloudflare persistente — sesión no verificable",
+      "noSlug": "slug no encontrado para {title}",
+      "prepareUnlock": "preparando el desbloqueo: {url}",
+      "blockedUpstream": "página bloqueada antes — nada que repetir",
+      "alreadyOwned": "ya está en la biblioteca, nada que desbloquear",
+      "checkoutOpen": "compra abierta — pulsa « Añadir a la biblioteca » en el VNC",
+      "checkoutMissed": "no se llegó a la compra",
+      "turnstile": "Turnstile detectado — purgando tokens de Cloudflare y reintentando",
+      "cta": "{title} → CTA: {label}"
+    },
+    "gog": {
+      "consentClosed": "banner de cookies cerrado",
+      "loginModalMissing": "el modal de inicio de sesión no se abrió, se usa el botón de la cabecera",
+      "signInMissing": "enlace « Sign in » no encontrado en la portada",
+      "account": "cuenta GOG: {username}",
+      "apiUnexpected": "API de cuenta GOG inesperada (HTTP {status}), se recurre al DOM",
+      "apiUnreachable": "API de cuenta GOG inaccesible: {error}",
+      "redeemApi": "API de canje {status} {body}",
+      "claimResponse": "respuesta de reclamación: {body}"
+    },
+    "steam": {
+      "notOnSale": "{title}: no está de oferta ahora mismo, omitido",
+      "subid": "{title} → subid {subid}",
+      "searchUnavailable": "búsqueda JSON no disponible: {error}",
+      "alwaysFree": "{title} → gratuito de forma permanente, omitido",
+      "discountTooLow": "{title} → descuento del {discount} %, no es una oferta para conservar",
+      "pricesUnavailable": "precios de Steam no disponibles: {error}",
+      "appUnavailable": "ficha {appid} no disponible: {error}"
+    },
+    "prime": {
+      "clickFailed": "clic: {error}",
+      "noKeyLinkedAccount": "{title} → {target}: sin clave, cuenta vinculada",
+      "keyToRedeem": "{title} → clave por canjear en {target}",
+      "claimStateMissing": "claim-state ausente, recargando la página",
+      "noCardNoButton": "ni ficha ni botón para {title}",
+      "buttonStuck": "botón no accionable para {title}",
+      "listMissing": "lista {list} no encontrada"
+    },
+    "legacy": {
+      "promoFound": "enlace promo encontrado sin renderizar: {url}",
+      "httpFailed": "petición HTTP fallida: {error}",
+      "promoInPage": "enlace promo encontrado en la página: {url}",
+      "promoMissing": "enlace promo no encontrado en {url}",
+      "redeemPage": "página de canje: {url}",
+      "afterSubmit": "tras el envío: {url}"
+    }
+  },
+  "error": {
+    "lockBusy": "ocupado: {what} en curso",
+    "lockTimeout": "sigue ocupado por « {what} » tras {seconds} s",
+    "unknownProvider": "provider desconocido: {provider}",
+    "sessionAlreadyOpen": "ya hay una sesión abierta para {provider}",
+    "noXvfb": "falta Xvfb (¿fuera de Docker?)",
+    "noX11vnc": "falta x11vnc",
+    "noUsableCookie": "ninguna cookie utilizable en la importación",
+    "providerAndIdRequired": "se requieren provider e id",
+    "tokenMissing": "falta el token",
+    "codesRequired": "se requiere(n) código(s)",
+    "unknownRoute": "ruta desconocida",
+    "unknownOrExpiredLink": "enlace desconocido o caducado",
+    "vncNotStarted": "VNC no iniciado",
+    "authRequired": "Autenticación requerida",
+    "timeout": "{label}: sin respuesta tras {seconds} s"
+  },
+  "runner": {
+    "step": {
+      "session": "comprobación de sesión",
+      "detect": "detección de ofertas",
+      "claim": "reclamación de « {title} »",
+      "redeem": "canje de « {title} »"
+    },
+    "mode": {
+      "claim": "reclamación",
+      "detect": "detección"
+    },
+    "nothingRunning": "nada en curso",
+    "unknownProvider": "provider desconocido",
+    "keysOnly": "solo canje de claves",
+    "notLoggedIn": "sin sesión",
+    "cancelled": "cancelado",
+    "alreadyScheduled": "ya planificado",
+    "key": {
+      "notAutomated": "el canje en {target} no está automatizado",
+      "unknownTarget": "tienda de destino desconocida",
+      "loginRequired": "hace falta iniciar sesión en {target}",
+      "attentionDetails": "canje de la clave de {title}",
+      "historyEntry": "canje de clave",
+      "historyEntryMessage": "canje de clave — {message}"
+    }
+  },
+  "cookies": {
+    "missingSession": "Ninguna cookie de sesión: hace falta {expected}. Expórtalas desde la página de la tienda con la sesión iniciada, con una extensión que incluya las cookies httpOnly."
+  },
+  "web": {
+    "history": {
+      "manual": "marcado a mano"
+    }
+  },
+  "notify": {
+    "test": {
+      "title": "🔔 claim-auto — prueba",
+      "body": "Esto es una notificación de prueba.",
+      "interface": "Interfaz: {url}",
+      "noPublicUrl": "(PUBLIC_URL no definido: este enlace solo funcionará desde esta máquina)"
+    },
+    "email": {
+      "interface": "Interfaz: {url}"
+    },
+    "history": {
+      "sent": "enviada por {channels}",
+      "failed": "fallo {details}"
+    },
+    "attention": {
+      "title": "🔓 {provider} — se requiere intervención",
+      "why": "{why}",
+      "whyDetails": "{why} ({details})",
+      "page": "Página afectada (hazlo a mano si lo prefieres): {url}",
+      "howto": "Abre este enlace para tomar el control del navegador, desbloquear y validar:",
+      "noPublicUrl": "(abre la interfaz una vez, o define PUBLIC_URL, para recibir un enlace completo)",
+      "remindTitle": "🔔 Recordatorio — {provider} sigue esperando"
+    },
+    "key": {
+      "title": "🔑 Clave para canjear a mano — {title}",
+      "store": "Tienda: {target}",
+      "code": "Clave: {code}",
+      "link": "Canjear con un clic: {url}"
+    },
+    "run": {
+      "errorsTitle": "⚠️ claim-auto — {count} fallo(s)",
+      "claimedTitle": "🎮 {count} juego(s) reclamado(s)",
+      "reportTitle": "claim-auto — informe",
+      "openApp": "Abrir claim-auto: {url}"
+    },
+    "available": {
+      "title": "🎁 Juegos gratuitos disponibles"
+    },
+    "report": {
+      "skipped": "{head} — omitido ({reason})",
+      "error": "{head} — ERROR: {error}",
+      "claimed": "{head} — {list}",
+      "nothing": "{head} — nada nuevo ({count} oferta(s) vistas)",
+      "blocked": "   ⚠️ {title} ({status}) — retómalo en la interfaz",
+      "empty": "No se ejecutó ningún provider."
+    }
+  },
+  "provider": {
+    "epic": {
+      "antibot": "desafío anti-bot",
+      "turnstileStuck": "Turnstile de Cloudflare persistente en la página del juego",
+      "baseGameRequired": "hace falta el juego base",
+      "unexpectedButton": "botón inesperado: {label}",
+      "hcaptchaRefused": "hCaptcha invisible rechazado — abre el VNC y pulsa tú mismo « Añadir a la biblioteca »",
+      "unexpectedModal": "modal inesperado: {modal}",
+      "checkoutRefused": "validación rechazada (hCaptcha invisible) — abre el VNC y pulsa tú mismo « Añadir a la biblioteca »",
+      "noConfirmation": "confirmación no detectada",
+      "modalButtons": " [botones: {buttons}]",
+      "interstitialWithdrawal": "derecho de desistimiento",
+      "interstitialDevice": "dispositivo no compatible"
+    },
+    "gog": {
+      "captchaOnCode": "captcha de GOG en la página del código",
+      "keyUsed": "clave ya utilizada",
+      "keyUnknown": "clave desconocida",
+      "sessionExpired": "sesión de GOG caducada",
+      "submitMissing": "botón de validación no encontrado",
+      "emptyResponse": "respuesta vacía"
+    },
+    "steam": {
+      "redeemPageUnreachable": "página de canje inaccesible (¿sin sesión?)",
+      "alreadyActivated": "ya activada",
+      "invalidKey": "clave no válida",
+      "notKeepable": "no es una oferta para conservar (¿free to play?)",
+      "noSessionId": "falta sessionid (¿sin sesión?)",
+      "rateLimit": "límite de peticiones de Steam",
+      "subClaimed": "paquete {subid}",
+      "subRefused": "paquete {subid} rechazado por Steam",
+      "subUnconfirmed": "paquete {subid} — adición no confirmada",
+      "packageTitle": "Paquete {subid}",
+      "appTitle": "Aplicación {appid}"
+    },
+    "prime": {
+      "manualOnSite": "reclámalo a mano en {url}",
+      "buyBoxMissing": "buy-box no encontrada",
+      "keyAlreadyIssued": "clave de {target} ya emitida",
+      "offerUnavailable": "oferta no disponible (botón desactivado)",
+      "keyFor": "clave de {target}",
+      "linkAccount": "hay que vincular la cuenta de {target} — abre el VNC o la página de Amazon",
+      "noKeyFound": "ninguna clave encontrada tras el clic",
+      "notConfirmed": "reclamación no confirmada tras el clic"
+    },
+    "legacy": {
+      "emailRequired": "define LEGACY_EMAIL para canjear las claves Legacy",
+      "promoMissing": "página promo no encontrada — busca el enlace en {url}",
+      "formMissing": "formulario no encontrado — canjea la clave en {url}",
+      "claimedByMail": "validada — enlace de descarga enviado por correo",
+      "downloadByMail": "enlace de descarga enviado por correo",
+      "keyUsed": "clave ya utilizada"
+    },
+    "gogGiveaway": "Sorteo GOG"
+  },
+  "ui": {
+    "appTitle": "claim-auto",
+    "idle": "inactivo",
+    "queued": "{count} en espera",
+    "claimedCount": "{count} reclamado(s)",
+    "btn": {
+      "detect": "Detectar",
+      "claimAll": "Reclamar todo",
+      "vncOpen": "Sesión VNC abierta",
+      "stop": "Detener",
+      "settings": "Ajustes",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "close": "Cerrar",
+      "import": "Importar"
+    },
+    "attention": {
+      "unlockVnc": "Desbloquear en el VNC",
+      "doItManually": "Hacerlo a mano",
+      "unlockLink": "Enlace de desbloqueo",
+      "copyLink": "Copiar el enlace enviado en la notificación",
+      "dismiss": "Descartar esta solicitud",
+      "recent": "Intervenciones recientes ({count})",
+      "resolved": "resuelta"
+    },
+    "provider": {
+      "detect": "Detectar",
+      "claim": "Reclamar",
+      "importCookies": "Importar cookies",
+      "login": "Iniciar sesión",
+      "noOffers": "Ninguna oferta gratuita en este momento.",
+      "notAnalyzed": "Todavía sin analizar.",
+      "loginUnknown": "desconocido",
+      "loggedIn": "con sesión",
+      "loggedOut": "sin sesión"
+    },
+    "offer": {
+      "until": "hasta el {date}",
+      "claimManually": "Reclamar a mano",
+      "markClaimed": "Marcar como ya reclamado",
+      "unmarkClaimed": "Marcar como no reclamado (se reintentará)"
+    },
+    "keys": {
+      "title": "Claves",
+      "tabActive": "Activas ({count})",
+      "tabArchived": "Archivadas ({count})",
+      "archiveRedeemed": "Archivar las canjeadas ({count})",
+      "redeem": "Canjear ({count})",
+      "empty": "Ninguna clave en esta pestaña.",
+      "colGame": "Juego",
+      "colTarget": "Canjear en",
+      "colCode": "Clave",
+      "colLink": "Enlace de canje",
+      "colStatus": "Estado",
+      "copyKey": "Copiar la clave",
+      "activate": "Canjear",
+      "copyLink": "Copiar el enlace",
+      "notAutomated": "canje no automatizado",
+      "archive": "Archivar esta clave",
+      "unarchive": "Desarchivar"
+    },
+    "log": {
+      "title": "Registro",
+      "follow": "Seguir"
+    },
+    "history": {
+      "title": "Historial",
+      "empty": "Nada todavía — el historial se llena con la primera reclamación."
+    },
+    "vnc": {
+      "unlock": "Desbloqueo",
+      "login": "Inicio de sesión",
+      "done": "He terminado",
+      "unlocked": "Ya está desbloqueado",
+      "hintUnlock": "Resuelve el bloqueo en el navegador (captcha, verificación…) y pulsa « Ya está desbloqueado »: la tarea se reanuda sola.",
+      "hintLogin": "Inicia sesión en el navegador y pulsa « He terminado »: el VNC se apaga y todo vuelve a headless."
+    },
+    "cookies": {
+      "title": "Importar las cookies — {provider}",
+      "help": "Útil si el VNC se queda atascado en un captcha. Inicia sesión en <strong>{provider}</strong> en tu navegador habitual, exporta las cookies del sitio con una extensión tipo <em>Cookie-Editor</em> (botón « Export » → JSON) y pégalas aquí. Un simple <code>nombre=valor; nombre2=valor2</code> también funciona. La exportación debe contener la cookie de sesión de la tienda (<code>gog-al</code>, <code>EPIC_SSO</code>, <code>steamLoginSecure</code>, <code>at-main</code>…), así que expórtala desde la página de la tienda con la sesión iniciada."
+    },
+    "settings": {
+      "title": "Ajustes",
+      "language": "Idioma",
+      "languageHint": "Interfaz, registro y notificaciones",
+      "notifyEvents": "Notificaciones enviadas",
+      "publicUrl": "Enlace público (para los enlaces de desbloqueo)",
+      "channels": "Canales",
+      "discordWebhook": "Webhook de Discord",
+      "slackWebhook": "Webhook de Slack",
+      "telegramToken": "Token del bot de Telegram",
+      "telegramChatId": "Chat ID de Telegram",
+      "ntfyTopic": "Topic de ntfy",
+      "ntfyServer": "Servidor ntfy",
+      "freeMobileUser": "SMS Free Mobile — usuario",
+      "freeMobilePass": "SMS Free Mobile — clave",
+      "email": "Correo (SMTP)",
+      "smtpHost": "Servidor SMTP",
+      "smtpPort": "Puerto",
+      "smtpSecure": "TLS directo (465)",
+      "smtpSecureHint": "Sin marcar = STARTTLS",
+      "smtpUser": "Usuario",
+      "smtpPass": "Contraseña",
+      "smtpPassHint": "Gmail: contraseña de aplicación",
+      "smtpFrom": "Remitente",
+      "smtpFromHint": "Vacío = el usuario SMTP",
+      "smtpTo": "Destinatario",
+      "smtpToHint": "Necesario para activar el envío",
+      "webhook": "Webhook genérico (SMS, Gotify, Home Assistant…)",
+      "webhookUrl": "URL",
+      "webhookMethod": "Método",
+      "webhookTemplate": "Plantilla ({{title}}, {{text}})",
+      "misc": "Varios",
+      "cron": "Planificación de la reclamación (cron)",
+      "cronHint": "Reclamación automática",
+      "cronDetect": "Planificación de la actualización (cron)",
+      "cronDetectHint": "Actualización de la lista (vacío = desactivado)",
+      "legacyEmail": "Correo de Legacy Games",
+      "steamExtraApps": "Juegos de Steam a vigilar (ids o URLs)",
+      "steamExtraAppsHint": "Separados por comas. Solo se reclaman los realmente regalados (-100 %): un juego gratuito permanente se ignora.",
+      "steamExtraSubids": "Paquetes de Steam a activar (subids)",
+      "steamExtraSubidsHint": "Separados por comas, activados sin comprobación",
+      "headless": "Ejecutar las pasadas en headless",
+      "headlessHint": "Sin marcar = navegador mostrado en el Xvfb: menos captchas",
+      "dryRun": "Simulación (no reclamar nada)",
+      "autoRedeemKeys": "Canjear las claves automáticamente",
+      "primeClaimLoot": "Reclamar también el loot in-game de Prime",
+      "notifyOnNothing": "Notificar aunque no haya novedades",
+      "testNotify": "Probar las notificaciones",
+      "forced": "Bloqueado: impuesto por {env} en .env"
+    },
+    "notifyKind": {
+      "claim": "Resultado de la reclamación automática",
+      "failure": "Fallo de reclamación / clave a canjear a mano",
+      "captcha": "Solicitud de captcha (enlace de desbloqueo)",
+      "available": "Lista de juegos disponibles"
+    },
+    "toast": {
+      "copied": "Copiado al portapapeles.",
+      "copyFailed": "No se pudo copiar — selecciona la clave a mano.",
+      "settingsSaved": "Ajustes guardados.",
+      "markedClaimed": "« {title} » marcado como reclamado.",
+      "willRetry": "« {title} » se reintentará en la próxima reclamación.",
+      "stopRequested": "Parada solicitada…",
+      "nothingToStop": "nada que detener",
+      "dismissed": "Solicitud descartada.",
+      "cookiesOk": "{count} cookie(s) importada(s) — sesión {provider} reconocida.",
+      "cookiesKo": "{count} cookie(s) importada(s), pero la sesión no se reconoce.",
+      "keysArchived": "{count} clave(s) archivada(s).",
+      "keysUnarchived": "{count} clave(s) desarchivada(s).",
+      "redeeming": "Canjeando las claves…",
+      "detecting": "Detección en curso…",
+      "detectingProvider": "Detección {provider}…",
+      "claiming": "Reclamación en curso…",
+      "claimingProvider": "Reclamación {provider}…",
+      "queued": "En cola — empezará después de la tarea en curso.",
+      "notifySent": "enviada por {channels}",
+      "notifyFailed": "fallo {details}",
+      "noChannel": "Ningún canal configurado.",
+      "resumed": "{provider}: la reclamación se reanuda — sigue el registro.",
+      "loggedIn": "Sesión iniciada en {provider} — VNC apagado.",
+      "notRecognized": "{provider} sigue sin reconocerse, inténtalo de nuevo."
+    }
+  },
+  "unlock": {
+    "title": "Desbloqueo — {provider}",
+    "hint": "Resuelve el bloqueo en el navegador y pulsa « Ya está desbloqueado »: el VNC se apaga y la reclamación se reanuda.",
+    "done": "Ya está desbloqueado",
+    "opening": "Abriendo el navegador remoto…",
+    "recognized": "Sesión {provider} reconocida — la reclamación se reanuda sola.",
+    "notRecognized": "Sesión {provider} todavía sin reconocer. Puedes reiniciar el desbloqueo."
+  }
+}

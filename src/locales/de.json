@@ -1,0 +1,547 @@
+{
+  "common": {
+    "unknown": "unbekannt",
+    "none": "keine",
+    "or": " oder ",
+    "and": " und ",
+    "yes": "ja",
+    "no": "nein"
+  },
+  "status": {
+    "claimed": "eingelöst",
+    "owned": "bereits vorhanden",
+    "dry-run": "Simulation",
+    "captcha": "Captcha",
+    "manual": "manuelle Aktion",
+    "unknown": "zu prüfen",
+    "skipped": "übersprungen",
+    "error": "Fehler",
+    "pending": "ausstehend",
+    "redeemed": "aktiviert",
+    "sent": "gesendet",
+    "partial": "teilweise",
+    "detected": "erkannt",
+    "handled": "bereits bearbeitet",
+    "ok": "ok"
+  },
+  "reason": {
+    "captcha": "ein Captcha blockiert die Navigation",
+    "login-required": "Sitzung abgelaufen, erneute Anmeldung nötig",
+    "manual": "manuelle Aktion erforderlich",
+    "unknown": "eine Prüfung ist erforderlich"
+  },
+  "task": {
+    "run": "Einlösen",
+    "detect": "Erkennung",
+    "login": "Anmeldung",
+    "redeem": "Key-Aktivierung",
+    "check-logins": "Sitzungsprüfung",
+    "cookies": "Cookie-Import",
+    "busy": "läuft",
+    "withProvider": "{task} {provider}"
+  },
+  "schedule": {
+    "claim": "Einlösen",
+    "detect": "Erkennung"
+  },
+  "target": {
+    "gog": "GOG",
+    "legacy": "Legacy",
+    "epic": "Epic",
+    "steam": "Steam",
+    "microsoft": "Microsoft",
+    "luna": "Luna",
+    "keyOn": "Key bei {target} zu aktivieren",
+    "linked": "Über das verknüpfte Konto spielbar, ohne Key",
+    "partner": "Partner",
+    "external": "extern",
+    "internal": "interner Store",
+    "partnerStore": "den Partner-Store"
+  },
+  "cli": {
+    "usage": "\nclaim-auto — automatisches Einlösen kostenloser Spiele\n\n  daemon              Weboberfläche + Zeitplanung (Standard)\n  run [provider]      ein sofortiger Einlöse-Durchlauf\n  detect [provider]   nur Erkennung, es wird nichts eingelöst\n  login <provider>    öffnet eine Anmeldesitzung (VNC) und wartet\n  status              Zusammenfassung des lokalen Zustands\n\n  providers: {providers}\n",
+    "alreadyHandled": " (bereits bearbeitet)"
+  },
+  "log": {
+    "daemon": {
+      "scheduleOff": "Zeitplanung {kind} deaktiviert",
+      "scheduled": "Zeitplanung {kind} \"{pattern}\" ({timezone}) — nächster Durchlauf: {next}",
+      "cronInvalid": "ungültiger {kind}-Cron (\"{pattern}\"): {error}",
+      "scheduledRunFailed": "geplanter {kind}-Durchlauf: {error}",
+      "providers": "Providers: {providers} | Browser: {browser} | Headless: {headless}",
+      "initialRunFailed": "erster Durchlauf: {error}",
+      "initialDetectFailed": "erste Erkennung: {error}",
+      "remindFailed": "Erinnerung: {error}",
+      "stopping": "wird beendet…"
+    },
+    "login": {
+      "openVnc": "Öffne http://localhost:{port}/vnc.html, um dich anzumelden.",
+      "ctrlC": "Drücke Strg+C, sobald du angemeldet bist (das Profil wird gespeichert).",
+      "connected": "angemeldet ✅",
+      "notConfirmed": "Anmeldung nicht bestätigt",
+      "interrupt": "« {what} » wird unterbrochen, um die {provider}-Sitzung zu öffnen",
+      "prepareUnlockFailed": "Vorbereitung der Entsperrung: {error}",
+      "navUnlockFailed": "Navigation zur Entsperrung: {error}",
+      "openLoginFailed": "Öffnen der Anmeldung: {error}",
+      "navLoginFailed": "Navigation zur Anmeldung: {error}",
+      "opened": "Anmeldesitzung für {label} geöffnet — noVNC-Port {port}",
+      "checkFailed": "Anmeldeprüfung: {error}",
+      "closed": "Sitzung {provider} geschlossen — angemeldet: {loggedIn}"
+    },
+    "browser": {
+      "noChrome": "Google Chrome nicht vorhanden ({arch}) — es wird das Chromium von Playwright genutzt",
+      "engineSwitch": "Profil {profile}: Engine {from} → {to}, erneute Anmeldung nötig",
+      "crashFlags": "Absturzmarker bereinigt: {file}",
+      "staleLock": "verwaiste Sperre entfernt: {file}",
+      "uaUnknown": "User-Agent nicht ermittelt: {error}",
+      "screenshot": "Screenshot: {name}",
+      "cloudflarePurged": "Cloudflare-Token gelöscht: {names}"
+    },
+    "state": {
+      "unreadable": "state nicht lesbar, wird zurückgesetzt: {error}",
+      "historyUnreadable": "Verlauf nicht lesbar: {error}"
+    },
+    "vnc": {
+      "exited": "{bin} beendet ({code})",
+      "failed": "{bin}: {error}",
+      "ready": "noVNC verfügbar auf Port {port}",
+      "stopped": "VNC gestoppt",
+      "idle": "VNC inaktiv, wird beendet"
+    },
+    "cookies": {
+      "imported": "{count} Cookie(s) für {provider} importiert",
+      "noSessionCookie": "kein Sitzungs-Cookie für {provider} — erwartet: {expected}"
+    },
+    "attention": {
+      "duplicate": "Anfrage für {provider} steht bereits aus ({reason})",
+      "required": "Eingriff bei {provider} erforderlich: {why}",
+      "reminded": "Erinnerung für {provider} gesendet"
+    },
+    "notify": {
+      "disabled": "Benachrichtigung {kind} deaktiviert",
+      "channelFailed": "Benachrichtigung {channel} fehlgeschlagen: {error}"
+    },
+    "runner": {
+      "pageResetFailed": "Seite nicht zurückgesetzt: {error}",
+      "cancelRequested": "Abbruch angefordert",
+      "notLoggedIn": "nicht angemeldet — Anmeldung über die Weboberfläche (VNC) nötig",
+      "offersFound": "{count} Angebot(e) erkannt",
+      "cancelled": "abgebrochen",
+      "alreadyClaimed": "bereits eingelöst: {title}",
+      "claiming": "Einlösen: {title}",
+      "claimedOk": "✅ {title}",
+      "inLibrary": "bereits in der Bibliothek: {title}",
+      "offerStatus": "{title} → {status}",
+      "offerStatusMessage": "{title} → {status} ({message})",
+      "blocked": "Einlösen blockiert {title} → {error}",
+      "claimFailed": "Einlösen fehlgeschlagen {title} → {error}",
+      "cancelSkip": "Abbruch: verbleibende Stores übersprungen",
+      "start": "Start ({mode}): {providers}",
+      "done": "fertig — {claimed} Spiel(e) eingelöst, {errors} Fehler",
+      "alreadyScheduled": "{what} läuft bereits oder wartet — Anfrage ignoriert",
+      "keysToRedeem": "{count} Key(s) zu aktivieren",
+      "keyRedeemFailed": "Key-Aktivierung: {error}",
+      "keyPending": "Key {title} ausstehend: Anmeldung bei {target} nötig",
+      "keyRedeemed": "🔑 Key aktiviert: {title}",
+      "keyCaptcha": "Captcha bei der Aktivierung von {title}",
+      "keyStatus": "Key {title} → {status}",
+      "keyStatusMessage": "Key {title} → {status} ({message})",
+      "keyError": "Key-Aktivierung: {error}",
+      "checkLoginFailed": "Sitzungsprüfung {provider}: {error}"
+    },
+    "web": {
+      "settingsUpdated": "Einstellungen aktualisiert",
+      "detectAfterImport": "Erkennung nach dem Import: {error}",
+      "detectAfterLogin": "Erkennung nach der Anmeldung: {error}",
+      "markedClaimed": "{provider}: « {title} » als eingelöst markiert",
+      "unmarked": "{provider}: « {id} » wieder ausstehend",
+      "testNotify": "Testbenachrichtigung — gesendet: {sent}{failed}",
+      "testNotifyFailed": " | Fehler: {channels}",
+      "attentionDismissed": "Eingriffsanfrage verworfen",
+      "keysArchived": "{count} Key(s) archiviert",
+      "keysUnarchived": "{count} Key(s) dearchiviert",
+      "redeemFailed": "Key-Aktivierung: {error}",
+      "detectFailed": "Erkennung: {error}",
+      "runFailed": "Durchlauf: {error}",
+      "resumed": "Entsperrung {provider} bestätigt — Einlösen wird fortgesetzt",
+      "resumeFailed": "Fortsetzung: {error}",
+      "vncDenied": "VNC-WebSocket abgelehnt: Authentifizierung fehlt",
+      "listening": "Weboberfläche auf http://0.0.0.0:{port}"
+    },
+    "epic": {
+      "consentClosed": "OneTrust-Zustimmung geschlossen über {selector}",
+      "consentStuck": "Zustimmungsdialog bleibt offen — wird erzwungen geschlossen",
+      "interstitial": "Zwischenseite passiert: {name}",
+      "challengeStuck": "Cloudflare-Challenge hält an — Sitzung nicht überprüfbar",
+      "noSlug": "kein Slug gefunden für {title}",
+      "prepareUnlock": "Entsperrung wird vorbereitet: {url}",
+      "blockedUpstream": "Seite bereits vorher blockiert — nichts zu wiederholen",
+      "alreadyOwned": "bereits in der Bibliothek, nichts zu entsperren",
+      "checkoutOpen": "Kaufvorgang offen — klicke « Zur Bibliothek hinzufügen » im VNC",
+      "checkoutMissed": "Kaufvorgang nicht erreicht",
+      "turnstile": "Turnstile erkannt — Cloudflare-Token werden gelöscht und es wird erneut versucht",
+      "cta": "{title} → CTA: {label}"
+    },
+    "gog": {
+      "consentClosed": "Cookie-Banner geschlossen",
+      "loginModalMissing": "Anmeldedialog nicht geöffnet, Rückgriff auf den Header-Button",
+      "signInMissing": "« Sign in »-Link auf der Startseite nicht gefunden",
+      "account": "GOG-Konto: {username}",
+      "apiUnexpected": "unerwartete GOG-Konto-API (HTTP {status}), Rückgriff auf das DOM",
+      "apiUnreachable": "GOG-Konto-API nicht erreichbar: {error}",
+      "redeemApi": "Redeem-API {status} {body}",
+      "claimResponse": "Antwort auf das Einlösen: {body}"
+    },
+    "steam": {
+      "notOnSale": "{title}: derzeit nicht im Angebot, übersprungen",
+      "subid": "{title} → Subid {subid}",
+      "searchUnavailable": "JSON-Suche nicht verfügbar: {error}",
+      "alwaysFree": "{title} → dauerhaft kostenlos, übersprungen",
+      "discountTooLow": "{title} → {discount} % Rabatt, kein Behalten-Angebot",
+      "pricesUnavailable": "Steam-Preise nicht verfügbar: {error}",
+      "appUnavailable": "Datenblatt {appid} nicht verfügbar: {error}"
+    },
+    "prime": {
+      "clickFailed": "Klick: {error}",
+      "noKeyLinkedAccount": "{title} → {target}: kein Key, verknüpftes Konto",
+      "keyToRedeem": "{title} → Key bei {target} zu aktivieren",
+      "claimStateMissing": "claim-state fehlt, Seite wird neu geladen",
+      "noCardNoButton": "weder Seite noch Button für {title}",
+      "buttonStuck": "Button nicht klickbar für {title}",
+      "listMissing": "Liste {list} nicht gefunden"
+    },
+    "legacy": {
+      "promoFound": "Promo-Link ohne Rendering gefunden: {url}",
+      "httpFailed": "HTTP-Anfrage fehlgeschlagen: {error}",
+      "promoInPage": "Promo-Link auf der Seite gefunden: {url}",
+      "promoMissing": "Promo-Link auf {url} nicht gefunden",
+      "redeemPage": "Aktivierungsseite: {url}",
+      "afterSubmit": "nach dem Absenden: {url}"
+    }
+  },
+  "error": {
+    "lockBusy": "belegt: {what} läuft",
+    "lockTimeout": "immer noch durch « {what} » belegt nach {seconds} s",
+    "unknownProvider": "unbekannter Provider: {provider}",
+    "sessionAlreadyOpen": "Sitzung für {provider} bereits geöffnet",
+    "noXvfb": "Xvfb fehlt (außerhalb von Docker?)",
+    "noX11vnc": "x11vnc fehlt",
+    "noUsableCookie": "kein brauchbares Cookie im Import",
+    "providerAndIdRequired": "Provider und ID erforderlich",
+    "tokenMissing": "Token fehlt",
+    "codesRequired": "Code(s) erforderlich",
+    "unknownRoute": "unbekannte Route",
+    "unknownOrExpiredLink": "unbekannter oder abgelaufener Link",
+    "vncNotStarted": "VNC nicht gestartet",
+    "authRequired": "Authentifizierung erforderlich",
+    "timeout": "{label}: keine Antwort nach {seconds} s"
+  },
+  "runner": {
+    "step": {
+      "session": "Sitzungsprüfung",
+      "detect": "Angebotserkennung",
+      "claim": "Einlösen von « {title} »",
+      "redeem": "Aktivierung von « {title} »"
+    },
+    "mode": {
+      "claim": "Einlösen",
+      "detect": "Erkennung"
+    },
+    "nothingRunning": "nichts läuft",
+    "unknownProvider": "unbekannter Provider",
+    "keysOnly": "nur Key-Aktivierung",
+    "notLoggedIn": "nicht angemeldet",
+    "cancelled": "abgebrochen",
+    "alreadyScheduled": "bereits geplant",
+    "key": {
+      "notAutomated": "Aktivierung bei {target} ist nicht automatisiert",
+      "unknownTarget": "unbekannter Ziel-Store",
+      "loginRequired": "Anmeldung bei {target} nötig",
+      "attentionDetails": "Aktivierung des Keys für {title}",
+      "historyEntry": "Key-Aktivierung",
+      "historyEntryMessage": "Key-Aktivierung — {message}"
+    }
+  },
+  "cookies": {
+    "missingSession": "Kein Sitzungs-Cookie: {expected} wird benötigt. Exportiere im angemeldeten Zustand von der Store-Seite, mit einer Erweiterung, die httpOnly-Cookies einschließt."
+  },
+  "web": {
+    "history": {
+      "manual": "von Hand markiert"
+    }
+  },
+  "notify": {
+    "test": {
+      "title": "🔔 claim-auto — Test",
+      "body": "Dies ist eine Testbenachrichtigung.",
+      "interface": "Oberfläche: {url}",
+      "noPublicUrl": "(PUBLIC_URL nicht gesetzt: dieser Link funktioniert nur von diesem Rechner aus)"
+    },
+    "email": {
+      "interface": "Oberfläche: {url}"
+    },
+    "history": {
+      "sent": "gesendet über {channels}",
+      "failed": "Fehler {details}"
+    },
+    "attention": {
+      "title": "🔓 {provider} — Eingriff erforderlich",
+      "why": "{why}",
+      "whyDetails": "{why} ({details})",
+      "page": "Betroffene Seite (falls du es lieber von Hand machst): {url}",
+      "howto": "Öffne diesen Link, um den Browser zu übernehmen, zu entsperren und zu bestätigen:",
+      "noPublicUrl": "(öffne die Oberfläche einmal oder setze PUBLIC_URL, um einen vollständigen Link zu erhalten)",
+      "remindTitle": "🔔 Erinnerung — {provider} wartet noch"
+    },
+    "key": {
+      "title": "🔑 Key von Hand zu aktivieren — {title}",
+      "store": "Store: {target}",
+      "code": "Key: {code}",
+      "link": "Mit einem Klick aktivieren: {url}"
+    },
+    "run": {
+      "errorsTitle": "⚠️ claim-auto — {count} Fehler",
+      "claimedTitle": "🎮 {count} Spiel(e) eingelöst",
+      "reportTitle": "claim-auto — Bericht",
+      "openApp": "claim-auto öffnen: {url}"
+    },
+    "available": {
+      "title": "🎁 Kostenlose Spiele verfügbar"
+    },
+    "report": {
+      "skipped": "{head} — übersprungen ({reason})",
+      "error": "{head} — FEHLER: {error}",
+      "claimed": "{head} — {list}",
+      "nothing": "{head} — nichts Neues ({count} Angebot(e) gesehen)",
+      "blocked": "   ⚠️ {title} ({status}) — in der Oberfläche fortsetzen",
+      "empty": "Kein Provider ausgeführt."
+    }
+  },
+  "provider": {
+    "epic": {
+      "antibot": "Anti-Bot-Challenge",
+      "turnstileStuck": "Cloudflare-Turnstile hält auf der Spielseite an",
+      "baseGameRequired": "Basisspiel erforderlich",
+      "unexpectedButton": "unerwarteter Button: {label}",
+      "hcaptchaRefused": "unsichtbares hCaptcha abgelehnt — öffne das VNC und klicke selbst « Zur Bibliothek hinzufügen »",
+      "unexpectedModal": "unerwarteter Dialog: {modal}",
+      "checkoutRefused": "Bestätigung abgelehnt (unsichtbares hCaptcha) — öffne das VNC und klicke selbst « Zur Bibliothek hinzufügen »",
+      "noConfirmation": "Bestätigung nicht erkannt",
+      "modalButtons": " [Buttons: {buttons}]",
+      "interstitialWithdrawal": "Widerrufsrecht",
+      "interstitialDevice": "Gerät nicht kompatibel"
+    },
+    "gog": {
+      "captchaOnCode": "GOG-Captcha auf der Code-Seite",
+      "keyUsed": "Key bereits verwendet",
+      "keyUnknown": "unbekannter Key",
+      "sessionExpired": "GOG-Sitzung abgelaufen",
+      "submitMissing": "Bestätigungsbutton nicht gefunden",
+      "emptyResponse": "leere Antwort"
+    },
+    "steam": {
+      "redeemPageUnreachable": "Aktivierungsseite nicht erreichbar (nicht angemeldet?)",
+      "alreadyActivated": "bereits aktiviert",
+      "invalidKey": "ungültiger Key",
+      "notKeepable": "kein Behalten-Angebot (Free to play?)",
+      "noSessionId": "sessionid fehlt (nicht angemeldet?)",
+      "rateLimit": "Steam-Ratenbegrenzung",
+      "subClaimed": "Paket {subid}",
+      "subRefused": "Paket {subid} von Steam abgelehnt",
+      "subUnconfirmed": "Paket {subid} — Hinzufügen nicht bestätigt",
+      "packageTitle": "Paket {subid}",
+      "appTitle": "App {appid}"
+    },
+    "prime": {
+      "manualOnSite": "von Hand einzulösen auf {url}",
+      "buyBoxMissing": "Buy-Box nicht gefunden",
+      "keyAlreadyIssued": "{target}-Key bereits ausgestellt",
+      "offerUnavailable": "Angebot nicht verfügbar (Button deaktiviert)",
+      "keyFor": "{target}-Key",
+      "linkAccount": "{target}-Konto zu verknüpfen — öffne das VNC oder die Amazon-Seite",
+      "noKeyFound": "kein Key nach dem Klick gefunden",
+      "notConfirmed": "Einlösen nach dem Klick nicht bestätigt"
+    },
+    "legacy": {
+      "emailRequired": "setze LEGACY_EMAIL, um Legacy-Keys zu aktivieren",
+      "promoMissing": "Promo-Seite nicht gefunden — suche den Link auf {url}",
+      "formMissing": "Formular nicht gefunden — aktiviere den Key auf {url}",
+      "claimedByMail": "bestätigt — Download-Link per E-Mail versendet",
+      "downloadByMail": "Download-Link per E-Mail versendet",
+      "keyUsed": "Key bereits verwendet"
+    },
+    "gogGiveaway": "GOG-Giveaway"
+  },
+  "ui": {
+    "appTitle": "claim-auto",
+    "idle": "inaktiv",
+    "queued": "{count} in der Warteschlange",
+    "claimedCount": "{count} eingelöst",
+    "btn": {
+      "detect": "Erkennen",
+      "claimAll": "Alles einlösen",
+      "vncOpen": "VNC-Sitzung offen",
+      "stop": "Stoppen",
+      "settings": "Einstellungen",
+      "cancel": "Abbrechen",
+      "save": "Speichern",
+      "close": "Schließen",
+      "import": "Importieren"
+    },
+    "attention": {
+      "unlockVnc": "Im VNC entsperren",
+      "doItManually": "Von Hand erledigen",
+      "unlockLink": "Entsperr-Link",
+      "copyLink": "Den in der Benachrichtigung gesendeten Link kopieren",
+      "dismiss": "Diese Anfrage verwerfen",
+      "recent": "Letzte Eingriffe ({count})",
+      "resolved": "erledigt"
+    },
+    "provider": {
+      "detect": "Erkennen",
+      "claim": "Einlösen",
+      "importCookies": "Cookies importieren",
+      "login": "Anmelden",
+      "noOffers": "Derzeit kein kostenloses Angebot.",
+      "notAnalyzed": "Noch nicht analysiert.",
+      "loginUnknown": "unbekannt",
+      "loggedIn": "angemeldet",
+      "loggedOut": "nicht angemeldet"
+    },
+    "offer": {
+      "until": "bis zum {date}",
+      "claimManually": "Von Hand einlösen",
+      "markClaimed": "Als bereits eingelöst markieren",
+      "unmarkClaimed": "Als nicht eingelöst markieren (wird erneut versucht)"
+    },
+    "keys": {
+      "title": "Keys",
+      "tabActive": "Aktiv ({count})",
+      "tabArchived": "Archiviert ({count})",
+      "archiveRedeemed": "Die aktivierten archivieren ({count})",
+      "redeem": "Aktivieren ({count})",
+      "empty": "Kein Key in diesem Tab.",
+      "colGame": "Spiel",
+      "colTarget": "Zu aktivieren bei",
+      "colCode": "Key",
+      "colLink": "Aktivierungslink",
+      "colStatus": "Status",
+      "copyKey": "Key kopieren",
+      "activate": "Aktivieren",
+      "copyLink": "Link kopieren",
+      "notAutomated": "Aktivierung nicht automatisiert",
+      "archive": "Diesen Key archivieren",
+      "unarchive": "Dearchivieren"
+    },
+    "log": {
+      "title": "Protokoll",
+      "follow": "Folgen"
+    },
+    "history": {
+      "title": "Verlauf",
+      "empty": "Noch nichts — der Verlauf füllt sich beim ersten Einlösen."
+    },
+    "vnc": {
+      "unlock": "Entsperrung",
+      "login": "Anmeldung",
+      "done": "Ich bin fertig",
+      "unlocked": "Es ist entsperrt",
+      "hintUnlock": "Löse die Blockade im Browser (Captcha, Prüfung…) und klicke dann « Es ist entsperrt »: die Aufgabe läuft automatisch weiter.",
+      "hintLogin": "Melde dich im Browser an und klicke dann « Ich bin fertig »: das VNC wird beendet und alles läuft wieder headless."
+    },
+    "cookies": {
+      "title": "Cookies importieren — {provider}",
+      "help": "Nützlich, wenn das VNC in einer Captcha-Schleife hängt. Melde dich in deinem gewohnten Browser bei <strong>{provider}</strong> an, exportiere die Cookies der Seite mit einer Erweiterung wie <em>Cookie-Editor</em> (Button « Export » → JSON) und füge sie hier ein. Ein einfaches <code>name=wert; name2=wert2</code> funktioniert ebenfalls. Der Export muss das Sitzungs-Cookie des Stores enthalten (<code>gog-al</code>, <code>EPIC_SSO</code>, <code>steamLoginSecure</code>, <code>at-main</code>…), exportiere also im angemeldeten Zustand von der Store-Seite."
+    },
+    "settings": {
+      "title": "Einstellungen",
+      "language": "Sprache",
+      "languageHint": "Oberfläche, Protokoll und Benachrichtigungen",
+      "notifyEvents": "Gesendete Benachrichtigungen",
+      "publicUrl": "Öffentlicher Link (für die Entsperr-Links)",
+      "channels": "Kanäle",
+      "discordWebhook": "Discord-Webhook",
+      "slackWebhook": "Slack-Webhook",
+      "telegramToken": "Telegram-Bot-Token",
+      "telegramChatId": "Telegram-Chat-ID",
+      "ntfyTopic": "ntfy-Topic",
+      "ntfyServer": "ntfy-Server",
+      "freeMobileUser": "Free-Mobile-SMS — Benutzer",
+      "freeMobilePass": "Free-Mobile-SMS — Schlüssel",
+      "email": "E-Mail (SMTP)",
+      "smtpHost": "SMTP-Server",
+      "smtpPort": "Port",
+      "smtpSecure": "Direktes TLS (465)",
+      "smtpSecureHint": "Nicht angehakt = STARTTLS",
+      "smtpUser": "Benutzer",
+      "smtpPass": "Passwort",
+      "smtpPassHint": "Gmail: App-Passwort",
+      "smtpFrom": "Absender",
+      "smtpFromHint": "Leer = der SMTP-Benutzer",
+      "smtpTo": "Empfänger",
+      "smtpToHint": "Erforderlich, um den Versand zu aktivieren",
+      "webhook": "Generischer Webhook (SMS, Gotify, Home Assistant…)",
+      "webhookUrl": "URL",
+      "webhookMethod": "Methode",
+      "webhookTemplate": "Vorlage ({{title}}, {{text}})",
+      "misc": "Sonstiges",
+      "cron": "Zeitplan für das Einlösen (Cron)",
+      "cronHint": "Automatisches Einlösen",
+      "cronDetect": "Zeitplan für die Aktualisierung (Cron)",
+      "cronDetectHint": "Aktualisierung der Liste (leer = deaktiviert)",
+      "legacyEmail": "Legacy-Games-E-Mail",
+      "steamExtraApps": "Zu überwachende Steam-Spiele (IDs oder URLs)",
+      "steamExtraAppsHint": "Durch Kommas getrennt. Nur wirklich verschenkte (-100 %) werden eingelöst: ein dauerhaft kostenloses Spiel wird ignoriert.",
+      "steamExtraSubids": "Zu aktivierende Steam-Pakete (Subids)",
+      "steamExtraSubidsHint": "Durch Kommas getrennt, ohne Prüfung aktiviert",
+      "headless": "Durchläufe headless ausführen",
+      "headlessHint": "Nicht angehakt = Browser im Xvfb sichtbar: weniger Captchas",
+      "dryRun": "Simulation (nichts einlösen)",
+      "autoRedeemKeys": "Keys automatisch aktivieren",
+      "primeClaimLoot": "Auch Prime-In-Game-Loot einlösen",
+      "notifyOnNothing": "Auch ohne Neuigkeiten benachrichtigen",
+      "testNotify": "Benachrichtigungen testen",
+      "forced": "Gesperrt: durch {env} in .env vorgegeben"
+    },
+    "notifyKind": {
+      "claim": "Ergebnis des automatischen Einlösens",
+      "failure": "Fehlgeschlagenes Einlösen / Key von Hand zu aktivieren",
+      "captcha": "Captcha-Anfrage (Entsperr-Link)",
+      "available": "Liste der verfügbaren Spiele"
+    },
+    "toast": {
+      "copied": "In die Zwischenablage kopiert.",
+      "copyFailed": "Kopieren nicht möglich — markiere den Key von Hand.",
+      "settingsSaved": "Einstellungen gespeichert.",
+      "markedClaimed": "« {title} » als eingelöst markiert.",
+      "willRetry": "« {title} » wird beim nächsten Durchlauf erneut versucht.",
+      "stopRequested": "Stopp angefordert…",
+      "nothingToStop": "nichts zu stoppen",
+      "dismissed": "Anfrage verworfen.",
+      "cookiesOk": "{count} Cookie(s) importiert — {provider}-Sitzung erkannt.",
+      "cookiesKo": "{count} Cookie(s) importiert, aber die Sitzung wird nicht erkannt.",
+      "keysArchived": "{count} Key(s) archiviert.",
+      "keysUnarchived": "{count} Key(s) dearchiviert.",
+      "redeeming": "Keys werden aktiviert…",
+      "detecting": "Erkennung läuft…",
+      "detectingProvider": "Erkennung {provider}…",
+      "claiming": "Einlösen läuft…",
+      "claimingProvider": "Einlösen {provider}…",
+      "queued": "In die Warteschlange gestellt — startet nach der laufenden Aufgabe.",
+      "notifySent": "gesendet über {channels}",
+      "notifyFailed": "Fehler {details}",
+      "noChannel": "Kein Kanal konfiguriert.",
+      "resumed": "{provider}: Einlösen wird fortgesetzt — verfolge das Protokoll.",
+      "loggedIn": "Bei {provider} angemeldet — VNC beendet.",
+      "notRecognized": "{provider} wird immer noch nicht erkannt, versuche es erneut."
+    }
+  },
+  "unlock": {
+    "title": "Entsperrung — {provider}",
+    "hint": "Löse die Blockade im Browser und klicke dann « Es ist entsperrt »: das VNC wird beendet und das Einlösen läuft weiter.",
+    "done": "Es ist entsperrt",
+    "opening": "Der entfernte Browser wird geöffnet…",
+    "recognized": "{provider}-Sitzung erkannt — das Einlösen startet automatisch neu.",
+    "notRecognized": "{provider}-Sitzung wird immer noch nicht erkannt. Du kannst die Entsperrung erneut starten."
+  }
+}

@@ -1,0 +1,547 @@
+{
+  "common": {
+    "unknown": "unknown",
+    "none": "none",
+    "or": " or ",
+    "and": " and ",
+    "yes": "yes",
+    "no": "no"
+  },
+  "status": {
+    "claimed": "claimed",
+    "owned": "already owned",
+    "dry-run": "dry run",
+    "captcha": "captcha",
+    "manual": "manual action",
+    "unknown": "to check",
+    "skipped": "skipped",
+    "error": "error",
+    "pending": "pending",
+    "redeemed": "redeemed",
+    "sent": "sent",
+    "partial": "partial",
+    "detected": "detected",
+    "handled": "already handled",
+    "ok": "ok"
+  },
+  "reason": {
+    "captcha": "a captcha is blocking navigation",
+    "login-required": "session expired, sign-in required",
+    "manual": "manual action required",
+    "unknown": "a check is required"
+  },
+  "task": {
+    "run": "claim",
+    "detect": "detection",
+    "login": "sign-in",
+    "redeem": "key activation",
+    "check-logins": "session check",
+    "cookies": "cookie import",
+    "busy": "running",
+    "withProvider": "{provider} {task}"
+  },
+  "schedule": {
+    "claim": "claim",
+    "detect": "detection"
+  },
+  "target": {
+    "gog": "GOG",
+    "legacy": "Legacy",
+    "epic": "Epic",
+    "steam": "Steam",
+    "microsoft": "Microsoft",
+    "luna": "Luna",
+    "keyOn": "Key to activate on {target}",
+    "linked": "Playable through the linked account, no key",
+    "partner": "partner",
+    "external": "external",
+    "internal": "internal store",
+    "partnerStore": "the partner store"
+  },
+  "cli": {
+    "usage": "\nclaim-auto — automatic claiming of free games\n\n  daemon              web interface + scheduling (default)\n  run [provider]      one immediate claim pass\n  detect [provider]   detection only, claims nothing\n  login <provider>    opens a sign-in session (VNC) and waits\n  status              summary of the local state\n\n  providers: {providers}\n",
+    "alreadyHandled": " (already handled)"
+  },
+  "log": {
+    "daemon": {
+      "scheduleOff": "{kind} scheduling disabled",
+      "scheduled": "{kind} scheduled \"{pattern}\" ({timezone}) — next run: {next}",
+      "cronInvalid": "invalid {kind} cron (\"{pattern}\"): {error}",
+      "scheduledRunFailed": "scheduled {kind} run: {error}",
+      "providers": "providers: {providers} | browser: {browser} | headless: {headless}",
+      "initialRunFailed": "initial run: {error}",
+      "initialDetectFailed": "initial detection: {error}",
+      "remindFailed": "reminder: {error}",
+      "stopping": "shutting down…"
+    },
+    "login": {
+      "openVnc": "Open http://localhost:{port}/vnc.html to sign in.",
+      "ctrlC": "Press Ctrl+C once signed in (the profile is saved).",
+      "connected": "signed in ✅",
+      "notConfirmed": "sign-in not confirmed",
+      "interrupt": "interrupting « {what} » to open the {provider} session",
+      "prepareUnlockFailed": "unlock preparation: {error}",
+      "navUnlockFailed": "unlock navigation: {error}",
+      "openLoginFailed": "opening sign-in page: {error}",
+      "navLoginFailed": "sign-in navigation: {error}",
+      "opened": "sign-in session opened for {label} — noVNC port {port}",
+      "checkFailed": "sign-in check: {error}",
+      "closed": "{provider} session closed — signed in: {loggedIn}"
+    },
+    "browser": {
+      "noChrome": "Google Chrome not available ({arch}) — falling back to Playwright's Chromium",
+      "engineSwitch": "profile {profile}: engine {from} → {to}, sign-in required again",
+      "crashFlags": "crash markers cleared: {file}",
+      "staleLock": "stale lock removed: {file}",
+      "uaUnknown": "user agent not determined: {error}",
+      "screenshot": "screenshot: {name}",
+      "cloudflarePurged": "Cloudflare tokens purged: {names}"
+    },
+    "state": {
+      "unreadable": "state unreadable, resetting: {error}",
+      "historyUnreadable": "history unreadable: {error}"
+    },
+    "vnc": {
+      "exited": "{bin} exited ({code})",
+      "failed": "{bin}: {error}",
+      "ready": "noVNC available on port {port}",
+      "stopped": "VNC stopped",
+      "idle": "VNC idle, shutting down"
+    },
+    "cookies": {
+      "imported": "{count} cookie(s) imported for {provider}",
+      "noSessionCookie": "no session cookie for {provider} — expected: {expected}"
+    },
+    "attention": {
+      "duplicate": "request already pending for {provider} ({reason})",
+      "required": "action required on {provider}: {why}",
+      "reminded": "reminder sent for {provider}"
+    },
+    "notify": {
+      "disabled": "{kind} notification disabled",
+      "channelFailed": "{channel} notification failed: {error}"
+    },
+    "runner": {
+      "pageResetFailed": "page not reset: {error}",
+      "cancelRequested": "cancellation requested",
+      "notLoggedIn": "not signed in — sign in through the web interface (VNC)",
+      "offersFound": "{count} offer(s) detected",
+      "cancelled": "cancelled",
+      "alreadyClaimed": "already claimed: {title}",
+      "claiming": "claiming: {title}",
+      "claimedOk": "✅ {title}",
+      "inLibrary": "already in the library: {title}",
+      "offerStatus": "{title} → {status}",
+      "offerStatusMessage": "{title} → {status} ({message})",
+      "blocked": "claim blocked {title} → {error}",
+      "claimFailed": "claim failed {title} → {error}",
+      "cancelSkip": "cancelled: remaining stores skipped",
+      "start": "starting ({mode}): {providers}",
+      "done": "finished — {claimed} game(s) claimed, {errors} error(s)",
+      "alreadyScheduled": "{what} already running or queued — request ignored",
+      "keysToRedeem": "{count} key(s) to activate",
+      "keyRedeemFailed": "key activation: {error}",
+      "keyPending": "key {title} pending: {target} sign-in required",
+      "keyRedeemed": "🔑 key activated: {title}",
+      "keyCaptcha": "captcha while activating {title}",
+      "keyStatus": "key {title} → {status}",
+      "keyStatusMessage": "key {title} → {status} ({message})",
+      "keyError": "key activation: {error}",
+      "checkLoginFailed": "{provider} session check: {error}"
+    },
+    "web": {
+      "settingsUpdated": "settings updated",
+      "detectAfterImport": "detection after import: {error}",
+      "detectAfterLogin": "detection after sign-in: {error}",
+      "markedClaimed": "{provider}: « {title} » marked as claimed",
+      "unmarked": "{provider}: « {id} » back to pending",
+      "testNotify": "test notification — sent: {sent}{failed}",
+      "testNotifyFailed": " | failures: {channels}",
+      "attentionDismissed": "action request dismissed",
+      "keysArchived": "{count} key(s) archived",
+      "keysUnarchived": "{count} key(s) unarchived",
+      "redeemFailed": "key activation: {error}",
+      "detectFailed": "detection: {error}",
+      "runFailed": "run: {error}",
+      "resumed": "{provider} unlock confirmed — resuming the claim",
+      "resumeFailed": "resume: {error}",
+      "vncDenied": "VNC WebSocket refused: authentication missing",
+      "listening": "web interface on http://0.0.0.0:{port}"
+    },
+    "epic": {
+      "consentClosed": "OneTrust consent dismissed via {selector}",
+      "consentStuck": "consent modal still there — forcing it closed",
+      "interstitial": "interstitial passed: {name}",
+      "challengeStuck": "Cloudflare challenge persists — session cannot be verified",
+      "noSlug": "no slug found for {title}",
+      "prepareUnlock": "preparing the unlock: {url}",
+      "blockedUpstream": "page blocked upstream — nothing to replay",
+      "alreadyOwned": "already in the library, nothing to unlock",
+      "checkoutOpen": "checkout open — click « Add to Library » in the VNC",
+      "checkoutMissed": "checkout not reached",
+      "turnstile": "Turnstile detected — purging Cloudflare tokens and retrying",
+      "cta": "{title} → CTA: {label}"
+    },
+    "gog": {
+      "consentClosed": "cookie banner dismissed",
+      "loginModalMissing": "sign-in modal did not open, falling back to the header button",
+      "signInMissing": "« Sign in » link not found on the home page",
+      "account": "GOG account: {username}",
+      "apiUnexpected": "unexpected GOG account API (HTTP {status}), falling back to the DOM",
+      "apiUnreachable": "GOG account API unreachable: {error}",
+      "redeemApi": "redeem API {status} {body}",
+      "claimResponse": "claim response: {body}"
+    },
+    "steam": {
+      "notOnSale": "{title}: not on offer right now, skipped",
+      "subid": "{title} → subid {subid}",
+      "searchUnavailable": "JSON search unavailable: {error}",
+      "alwaysFree": "{title} → permanently free, skipped",
+      "discountTooLow": "{title} → {discount}% off, not a keep-forever offer",
+      "pricesUnavailable": "Steam prices unavailable: {error}",
+      "appUnavailable": "app {appid} details unavailable: {error}"
+    },
+    "prime": {
+      "clickFailed": "click: {error}",
+      "noKeyLinkedAccount": "{title} → {target}: no key, linked account",
+      "keyToRedeem": "{title} → key to activate on {target}",
+      "claimStateMissing": "claim-state missing, reloading the page",
+      "noCardNoButton": "neither page nor button for {title}",
+      "buttonStuck": "button not clickable for {title}",
+      "listMissing": "list {list} not found"
+    },
+    "legacy": {
+      "promoFound": "promo link found without rendering: {url}",
+      "httpFailed": "HTTP request failed: {error}",
+      "promoInPage": "promo link found in the page: {url}",
+      "promoMissing": "promo link not found on {url}",
+      "redeemPage": "activation page: {url}",
+      "afterSubmit": "after submit: {url}"
+    }
+  },
+  "error": {
+    "lockBusy": "busy: {what} running",
+    "lockTimeout": "still busy with « {what} » after {seconds} s",
+    "unknownProvider": "unknown provider: {provider}",
+    "sessionAlreadyOpen": "session already open for {provider}",
+    "noXvfb": "Xvfb missing (outside Docker?)",
+    "noX11vnc": "x11vnc missing",
+    "noUsableCookie": "no usable cookie in the import",
+    "providerAndIdRequired": "provider and id required",
+    "tokenMissing": "token missing",
+    "codesRequired": "code(s) required",
+    "unknownRoute": "unknown route",
+    "unknownOrExpiredLink": "unknown or expired link",
+    "vncNotStarted": "VNC not started",
+    "authRequired": "Authentication required",
+    "timeout": "{label}: no response after {seconds} s"
+  },
+  "runner": {
+    "step": {
+      "session": "session check",
+      "detect": "offer detection",
+      "claim": "claiming « {title} »",
+      "redeem": "activating « {title} »"
+    },
+    "mode": {
+      "claim": "claim",
+      "detect": "detection"
+    },
+    "nothingRunning": "nothing running",
+    "unknownProvider": "unknown provider",
+    "keysOnly": "key activation only",
+    "notLoggedIn": "not signed in",
+    "cancelled": "cancelled",
+    "alreadyScheduled": "already scheduled",
+    "key": {
+      "notAutomated": "{target} activation is not automated",
+      "unknownTarget": "unknown target store",
+      "loginRequired": "{target} sign-in required",
+      "attentionDetails": "activating the key for {title}",
+      "historyEntry": "key activation",
+      "historyEntryMessage": "key activation — {message}"
+    }
+  },
+  "cookies": {
+    "missingSession": "No session cookie: {expected} is required. Export from the store page while signed in, using an extension that includes httpOnly cookies."
+  },
+  "web": {
+    "history": {
+      "manual": "marked by hand"
+    }
+  },
+  "notify": {
+    "test": {
+      "title": "🔔 claim-auto — test",
+      "body": "This is a test notification.",
+      "interface": "Interface: {url}",
+      "noPublicUrl": "(PUBLIC_URL not set: this link will only work from this machine)"
+    },
+    "email": {
+      "interface": "Interface: {url}"
+    },
+    "history": {
+      "sent": "sent via {channels}",
+      "failed": "failed {details}"
+    },
+    "attention": {
+      "title": "🔓 {provider} — action required",
+      "why": "{why}",
+      "whyDetails": "{why} ({details})",
+      "page": "Page concerned (do it by hand if you prefer): {url}",
+      "howto": "Open this link to take over the browser, unblock it, then confirm:",
+      "noPublicUrl": "(open the interface once, or set PUBLIC_URL, to receive a full link)",
+      "remindTitle": "🔔 Reminder — {provider} is still waiting"
+    },
+    "key": {
+      "title": "🔑 Key to activate by hand — {title}",
+      "store": "Store: {target}",
+      "code": "Key: {code}",
+      "link": "Activate in one click: {url}"
+    },
+    "run": {
+      "errorsTitle": "⚠️ claim-auto — {count} failure(s)",
+      "claimedTitle": "🎮 {count} game(s) claimed",
+      "reportTitle": "claim-auto — report",
+      "openApp": "Open claim-auto: {url}"
+    },
+    "available": {
+      "title": "🎁 Free games available"
+    },
+    "report": {
+      "skipped": "{head} — skipped ({reason})",
+      "error": "{head} — ERROR: {error}",
+      "claimed": "{head} — {list}",
+      "nothing": "{head} — nothing new ({count} offer(s) seen)",
+      "blocked": "   ⚠️ {title} ({status}) — pick it up in the interface",
+      "empty": "No provider was run."
+    }
+  },
+  "provider": {
+    "epic": {
+      "antibot": "anti-bot challenge",
+      "turnstileStuck": "Cloudflare Turnstile persists on the game page",
+      "baseGameRequired": "base game required",
+      "unexpectedButton": "unexpected button: {label}",
+      "hcaptchaRefused": "invisible hCaptcha refused — open the VNC and click « Add to Library » yourself",
+      "unexpectedModal": "unexpected modal: {modal}",
+      "checkoutRefused": "order refused (invisible hCaptcha) — open the VNC and click « Add to Library » yourself",
+      "noConfirmation": "confirmation not detected",
+      "modalButtons": " [buttons: {buttons}]",
+      "interstitialWithdrawal": "right of withdrawal",
+      "interstitialDevice": "incompatible device"
+    },
+    "gog": {
+      "captchaOnCode": "GOG captcha on the code page",
+      "keyUsed": "key already used",
+      "keyUnknown": "unknown key",
+      "sessionExpired": "GOG session expired",
+      "submitMissing": "confirm button not found",
+      "emptyResponse": "empty response"
+    },
+    "steam": {
+      "redeemPageUnreachable": "activation page unreachable (not signed in?)",
+      "alreadyActivated": "already activated",
+      "invalidKey": "invalid key",
+      "notKeepable": "not a keep-forever offer (free to play?)",
+      "noSessionId": "sessionid missing (not signed in?)",
+      "rateLimit": "Steam rate limit",
+      "subClaimed": "package {subid}",
+      "subRefused": "package {subid} refused by Steam",
+      "subUnconfirmed": "package {subid} — addition not confirmed",
+      "packageTitle": "Package {subid}",
+      "appTitle": "App {appid}"
+    },
+    "prime": {
+      "manualOnSite": "claim it by hand on {url}",
+      "buyBoxMissing": "buy box not found",
+      "keyAlreadyIssued": "{target} key already issued",
+      "offerUnavailable": "offer unavailable (button disabled)",
+      "keyFor": "{target} key",
+      "linkAccount": "{target} account to link — open the VNC or the Amazon page",
+      "noKeyFound": "no key found after the click",
+      "notConfirmed": "claim not confirmed after the click"
+    },
+    "legacy": {
+      "emailRequired": "set LEGACY_EMAIL to activate Legacy keys",
+      "promoMissing": "promo page not found — look for the link on {url}",
+      "formMissing": "form not found — activate the key on {url}",
+      "claimedByMail": "confirmed — download link sent by e-mail",
+      "downloadByMail": "download link sent by e-mail",
+      "keyUsed": "key already used"
+    },
+    "gogGiveaway": "GOG Giveaway"
+  },
+  "ui": {
+    "appTitle": "claim-auto",
+    "idle": "idle",
+    "queued": "{count} queued",
+    "claimedCount": "{count} claimed",
+    "btn": {
+      "detect": "Detect",
+      "claimAll": "Claim everything",
+      "vncOpen": "VNC session open",
+      "stop": "Stop",
+      "settings": "Settings",
+      "cancel": "Cancel",
+      "save": "Save",
+      "close": "Close",
+      "import": "Import"
+    },
+    "attention": {
+      "unlockVnc": "Unblock in the VNC",
+      "doItManually": "Do it by hand",
+      "unlockLink": "Unlock link",
+      "copyLink": "Copy the link sent in the notification",
+      "dismiss": "Dismiss this request",
+      "recent": "Recent interventions ({count})",
+      "resolved": "resolved"
+    },
+    "provider": {
+      "detect": "Detect",
+      "claim": "Claim",
+      "importCookies": "Import cookies",
+      "login": "Sign in",
+      "noOffers": "No free offer at the moment.",
+      "notAnalyzed": "Not analysed yet.",
+      "loginUnknown": "unknown",
+      "loggedIn": "signed in",
+      "loggedOut": "signed out"
+    },
+    "offer": {
+      "until": "until {date}",
+      "claimManually": "Claim by hand",
+      "markClaimed": "Mark as already claimed",
+      "unmarkClaimed": "Mark as not claimed (will be retried)"
+    },
+    "keys": {
+      "title": "Keys",
+      "tabActive": "Active ({count})",
+      "tabArchived": "Archived ({count})",
+      "archiveRedeemed": "Archive the activated ones ({count})",
+      "redeem": "Activate ({count})",
+      "empty": "No key in this tab.",
+      "colGame": "Game",
+      "colTarget": "Activate on",
+      "colCode": "Key",
+      "colLink": "Activation link",
+      "colStatus": "Status",
+      "copyKey": "Copy the key",
+      "activate": "Activate",
+      "copyLink": "Copy the link",
+      "notAutomated": "activation not automated",
+      "archive": "Archive this key",
+      "unarchive": "Unarchive"
+    },
+    "log": {
+      "title": "Log",
+      "follow": "Follow"
+    },
+    "history": {
+      "title": "History",
+      "empty": "Nothing yet — the history fills up on the first claim."
+    },
+    "vnc": {
+      "unlock": "Unlock",
+      "login": "Sign in",
+      "done": "I'm done",
+      "unlocked": "It's unblocked",
+      "hintUnlock": "Solve the blocker in the browser (captcha, verification…), then click « It's unblocked »: the task resumes automatically.",
+      "hintLogin": "Sign in inside the browser, then click « I'm done »: the VNC shuts down and everything goes back to headless."
+    },
+    "cookies": {
+      "title": "Import cookies — {provider}",
+      "help": "Useful when the VNC keeps getting stuck on a captcha. Sign in to <strong>{provider}</strong> in your usual browser, export the site's cookies with an extension such as <em>Cookie-Editor</em> (« Export » button → JSON), and paste them here. A plain <code>name=value; name2=value2</code> works too. The export must contain the store's session cookie (<code>gog-al</code>, <code>EPIC_SSO</code>, <code>steamLoginSecure</code>, <code>at-main</code>…), so export from the store page while signed in."
+    },
+    "settings": {
+      "title": "Settings",
+      "language": "Language",
+      "languageHint": "Interface, log and notifications",
+      "notifyEvents": "Notifications sent",
+      "publicUrl": "Public link (used in unlock links)",
+      "channels": "Channels",
+      "discordWebhook": "Discord webhook",
+      "slackWebhook": "Slack webhook",
+      "telegramToken": "Telegram bot token",
+      "telegramChatId": "Telegram chat ID",
+      "ntfyTopic": "ntfy topic",
+      "ntfyServer": "ntfy server",
+      "freeMobileUser": "Free Mobile SMS — user",
+      "freeMobilePass": "Free Mobile SMS — key",
+      "email": "E-mail (SMTP)",
+      "smtpHost": "SMTP server",
+      "smtpPort": "Port",
+      "smtpSecure": "Direct TLS (465)",
+      "smtpSecureHint": "Unchecked = STARTTLS",
+      "smtpUser": "User",
+      "smtpPass": "Password",
+      "smtpPassHint": "Gmail: app password",
+      "smtpFrom": "Sender",
+      "smtpFromHint": "Empty = the SMTP user",
+      "smtpTo": "Recipient",
+      "smtpToHint": "Required to enable sending",
+      "webhook": "Generic webhook (SMS, Gotify, Home Assistant…)",
+      "webhookUrl": "URL",
+      "webhookMethod": "Method",
+      "webhookTemplate": "Template ({{title}}, {{text}})",
+      "misc": "Miscellaneous",
+      "cron": "Claim schedule (cron)",
+      "cronHint": "Automatic claim",
+      "cronDetect": "Refresh schedule (cron)",
+      "cronDetectHint": "Refreshes the list (empty = disabled)",
+      "legacyEmail": "Legacy Games e-mail",
+      "steamExtraApps": "Steam games to watch (ids or URLs)",
+      "steamExtraAppsHint": "Comma-separated. Only those actually given away (-100%) are claimed: a permanently free game is ignored.",
+      "steamExtraSubids": "Steam packages to activate (subids)",
+      "steamExtraSubidsHint": "Comma-separated, activated without any check",
+      "headless": "Run passes headless",
+      "headlessHint": "Unchecked = browser shown in the Xvfb: fewer captchas",
+      "dryRun": "Dry run (claim nothing)",
+      "autoRedeemKeys": "Activate keys automatically",
+      "primeClaimLoot": "Also claim Prime in-game loot",
+      "notifyOnNothing": "Notify even when nothing is new",
+      "testNotify": "Test the notifications",
+      "forced": "Locked: forced by {env} in .env"
+    },
+    "notifyKind": {
+      "claim": "Result of the automatic claim",
+      "failure": "Claim failure / key to activate by hand",
+      "captcha": "Captcha request (unlock link)",
+      "available": "List of available games"
+    },
+    "toast": {
+      "copied": "Copied to the clipboard.",
+      "copyFailed": "Copy failed — select the key by hand.",
+      "settingsSaved": "Settings saved.",
+      "markedClaimed": "« {title} » marked as claimed.",
+      "willRetry": "« {title} » will be retried on the next claim.",
+      "stopRequested": "Stop requested…",
+      "nothingToStop": "nothing to stop",
+      "dismissed": "Request dismissed.",
+      "cookiesOk": "{count} cookie(s) imported — {provider} session recognised.",
+      "cookiesKo": "{count} cookie(s) imported, but the session is not recognised.",
+      "keysArchived": "{count} key(s) archived.",
+      "keysUnarchived": "{count} key(s) unarchived.",
+      "redeeming": "Activating the keys…",
+      "detecting": "Detection running…",
+      "detectingProvider": "{provider} detection…",
+      "claiming": "Claim running…",
+      "claimingProvider": "{provider} claim…",
+      "queued": "Queued — will start after the running task.",
+      "notifySent": "sent via {channels}",
+      "notifyFailed": "failed {details}",
+      "noChannel": "No channel configured.",
+      "resumed": "{provider}: claim resuming — follow the log.",
+      "loggedIn": "Signed in to {provider} — VNC shut down.",
+      "notRecognized": "{provider} still not recognised, try again."
+    }
+  },
+  "unlock": {
+    "title": "Unlock — {provider}",
+    "hint": "Solve the blocker in the browser, then click « It's unblocked »: the VNC shuts down and the claim resumes.",
+    "done": "It's unblocked",
+    "opening": "Opening the remote browser…",
+    "recognized": "{provider} session recognised — the claim resumes automatically.",
+    "notRecognized": "{provider} session still not recognised. You can restart the unlock."
+  }
+}

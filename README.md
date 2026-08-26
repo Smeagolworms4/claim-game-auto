@@ -156,6 +156,7 @@ Everything happens in `.env` (see `.env.example`). The settings that matter:
 | `SLACK_WEBHOOK`, `WEBHOOK_URL`, `FREEMOBILE_USER`/`_PASS` | empty | Other channels |
 | `PROVIDERS` | `epic,steam,gog,prime` | Active stores |
 | `COUNTRY` / `LOCALE` | `FR` / `fr-FR` | Store country (prices and offers depend on it) |
+| `APP_LANGUAGE` | from `LOCALE` | Language of the interface, the log and the notifications: `fr`, `en`, `es`, `it`, `pt`, `de` |
 | `BROWSER` | `chromium` | `chromium` (amd64 + arm64), `chrome` (amd64, image built with `INSTALL_CHROME=true`) or `firefox` |
 | `HEADLESS` | `true` | Scheduled runs without a display |
 | `DRY_RUN` | `false` | Detect without claiming |
@@ -183,6 +184,21 @@ Conversely, a **non-empty** variable in `.env` *locks* the setting: the field ap
 greyed out in the interface, with the name of the variable responsible. Handy to pin a
 value down (managed deployment, injected secret), annoying when it is unintentional —
 hence the commented-out default values in `.env.example`.
+
+## Languages
+
+The interface, the log and the notifications speak **French, English, Spanish, Italian,
+Portuguese or German**. Pick the language at the top of the settings (⚙️), or pin it with
+`APP_LANGUAGE`; with neither, it is derived from `LOCALE` (`fr-FR` → `fr`).
+
+Each language is a plain JSON file in `src/locales/`, loaded once at startup and served
+to the browser through `GET /api/i18n` — so the interface and the server never disagree
+on a wording. Changing the language takes effect immediately on the log and the
+notifications, and reloads the page so everything is rendered at once.
+
+Adding a language means adding `src/locales/<code>.json` (copy `en.json` and translate)
+and listing the code in `LANGUAGES` in `src/config.js`. A missing key falls back to
+English rather than breaking the page.
 
 ## Notifications and remote unlocking
 
@@ -220,6 +236,9 @@ src/
   lock.js             a single browser at a time, the rest queue up
   state.js            already claimed games + history
   notify.js           Discord / Telegram / ntfy
+  i18n.js             translations, loaded once at startup
+  locales/            one JSON dictionary per language
+    fr.json  en.json  es.json  it.json  pt.json  de.json
   providers/          a separate handler per store
     epic.js  steam.js  gog.js  prime.js
   attention.js        intervention requests + single-use unlock links
