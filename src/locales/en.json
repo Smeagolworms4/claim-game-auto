@@ -147,7 +147,8 @@
       "keyStatus": "key {title} → {status}",
       "keyStatusMessage": "key {title} → {status} ({message})",
       "keyError": "key activation: {error}",
-      "checkLoginFailed": "{provider} session check: {error}"
+      "checkLoginFailed": "{provider} session check: {error}",
+      "attentionCleared": "attention request cleared ({why}): the run finished without a block"
     },
     "web": {
       "settingsUpdated": "settings updated",
@@ -360,7 +361,8 @@
       "keyFor": "{target} key",
       "linkAccount": "{target} account to link — open the VNC or the Amazon page",
       "noKeyFound": "no key found after the click",
-      "notConfirmed": "claim not confirmed after the click"
+      "notConfirmed": "claim not confirmed after the click",
+      "confirmedFromList": "claim confirmed from the Amazon list"
     },
     "legacy": {
       "emailRequired": "set LEGACY_EMAIL to activate Legacy keys",

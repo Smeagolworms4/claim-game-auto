@@ -147,7 +147,8 @@
       "keyStatus": "clé {title} → {status}",
       "keyStatusMessage": "clé {title} → {status} ({message})",
       "keyError": "activation clé : {error}",
-      "checkLoginFailed": "vérification session {provider} : {error}"
+      "checkLoginFailed": "vérification session {provider} : {error}",
+      "attentionCleared": "demande d'intervention levée ({why}) : le passage s'est terminé sans blocage"
     },
     "web": {
       "settingsUpdated": "réglages mis à jour",
@@ -360,7 +361,8 @@
       "keyFor": "clé {target}",
       "linkAccount": "compte {target} à lier — ouvre le VNC ou la page Amazon",
       "noKeyFound": "aucune clé trouvée après le clic",
-      "notConfirmed": "récupération non confirmée après le clic"
+      "notConfirmed": "récupération non confirmée après le clic",
+      "confirmedFromList": "récupération confirmée sur la liste Amazon"
     },
     "legacy": {
       "emailRequired": "renseigne LEGACY_EMAIL pour activer les clés Legacy",

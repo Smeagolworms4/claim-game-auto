@@ -6,6 +6,7 @@ import { anyVisible, clickFirst, sleep } from '../browser.js';
 const log = makeLogger('prime');
 
 const HOME = 'https://gaming.amazon.com/home';
+const CTA = '[data-a-target="buy-box_call-to-action"]';
 
 // Prime Gaming alimente aussi Luna : les offres réclamées ici sont dispo
 // dans la bibliothèque Luna/Prime du compte Amazon.
@@ -50,8 +51,11 @@ export default {
     }
     await sleep(3000);
 
-    const cta = page.locator('[data-a-target="buy-box_call-to-action"]').first();
-    if (!(await cta.isVisible({ timeout: 15000 }).catch(() => false))) {
+    const cta = page.locator(CTA).first();
+    // anyVisible() sonde en boucle : locator.isVisible({ timeout }) répond
+    // immédiatement (l'option est ignorée par Playwright), et déclarait la
+    // buy-box « introuvable » alors qu'Amazon ne l'avait pas encore hydratée.
+    if (!(await anyVisible(page, [CTA], { timeout: 20000 }))) {
       return { status: 'unknown', message: t('provider.prime.buyBoxMissing') };
     }
 
@@ -97,7 +101,7 @@ export default {
       }));
     }
 
-    state = await waitClaimState(page, { timeout: expectsKey ? 40000 : 12000, needCode: expectsKey });
+    state = await waitClaimState(page, { timeout: expectsKey ? 40000 : 25000, needCode: expectsKey });
     const target = state.target || expected;
 
     if (state.code) {
@@ -126,6 +130,21 @@ export default {
       return {
         status: 'manual',
         message: t('provider.prime.linkAccount', { target: target || t('target.external') }),
+        target,
+      };
+    }
+
+    // Dernier recours : le badge « Récupéré » de la carte sur la page d'accueil.
+    // C'est le marqueur d'Amazon lui-même, et il apparaît alors que la buy-box
+    // de la fiche, elle, met parfois plusieurs minutes à se mettre à jour. Sans
+    // lui, une offre bel et bien réclamée repartait en « à vérifier » et
+    // déclenchait une demande d'intervention pour rien.
+    // Réservé aux offres sans clé : pour une offre à clé, « réclamé » sans code
+    // scellerait l'offre et la clé ne serait jamais relue au passage suivant.
+    if (!expectsKey && (await collectedInList(page, offer))) {
+      return {
+        status: 'claimed',
+        message: t('provider.prime.confirmedFromList'),
         target,
       };
     }
@@ -235,10 +254,48 @@ async function waitClaimState(page, { timeout = 40000, needCode = true } = {}) {
   }
   if (done(state)) return state;
 
-  log.debug(t('log.prime.claimStateMissing'));
-  await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
-  await sleep(6000);
-  return readClaimState(page);
+  // Amazon ne met parfois à jour la buy-box qu'au chargement suivant. Un seul
+  // rechargement suivi d'une pause fixe ne suffisait pas : la lecture repartait
+  // avant que la zone d'achat soit hydratée, et concluait « non confirmé ». On
+  // recharge donc jusqu'à deux fois, en attendant réellement le bouton.
+  for (let i = 0; i < 2 && !done(state); i += 1) {
+    log.debug(t('log.prime.claimStateMissing'));
+    await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
+    await anyVisible(page, [CTA], { timeout: 20000 });
+    await sleep(2500);
+    state = await readClaimState(page);
+  }
+  return state;
+}
+
+/**
+ * Vrai si la carte de l'offre porte le badge « Récupéré » sur la page
+ * d'accueil : c'est le même marqueur que celui lu à la détection, et la source
+ * la plus fiable quand la fiche, elle, ne confirme rien.
+ */
+async function collectedInList(page, offer) {
+  await page.goto(HOME, { waitUntil: 'domcontentloaded' }).catch(() => {});
+  await sleep(3000);
+  await page.locator(`button[data-type="${offer.type || 'Game'}"]`).first().click({ timeout: 8000 }).catch(() => {});
+  await sleep(2500);
+
+  const card = page.locator('[data-a-target="item-card"]').filter({ hasText: offer.title }).first();
+  // La carte peut être derrière « Voir plus » : sans ça, elle n'existe pas
+  // encore dans le DOM et le badge serait déclaré absent à tort.
+  for (let i = 0; i < 3 && !(await card.count().catch(() => 0)); i += 1) {
+    const more = page.locator('button:has-text("See more"), button:has-text("Voir plus")').first();
+    if (!(await more.isVisible().catch(() => false))) break;
+    await more.click().catch(() => {});
+    await sleep(1500);
+  }
+  await card.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
+  await sleep(1000);
+
+  return card
+    .locator('[data-a-target="ItemCardDetailSuccessStatus"]')
+    .first()
+    .isVisible()
+    .catch(() => false);
 }
 
 /**
@@ -322,7 +379,7 @@ async function collect(page, dataType, listTarget) {
 
   const listSel = `div[data-a-target="offer-list-${listTarget}"]`;
   const list = page.locator(listSel).first();
-  if (!(await list.isVisible({ timeout: 8000 }).catch(() => false))) {
+  if (!(await anyVisible(page, [listSel], { timeout: 12000 }))) {
     log.warn(t('log.prime.listMissing', { list: listTarget }));
     return [];
   }

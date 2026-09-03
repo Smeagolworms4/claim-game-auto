@@ -4,6 +4,33 @@ Les versions suivent [SemVer](https://semver.org/lang/fr/). Chaque tag `vX.Y.Z`
 publie l'image correspondante sur
 [Docker Hub](https://hub.docker.com/r/smeagolworms4/claim-game-auto).
 
+## 1.2.1 — 2026-09-03
+
+Fin des fausses alertes « une vérification est nécessaire » sur Prime Gaming / Luna.
+
+### Corrigé
+
+- **Récupération Prime confirmée pour de bon.** Amazon ne met parfois à jour la
+  buy-box qu'au chargement suivant : les offres sans clé (Epic, Luna) étaient
+  déclarées « récupération non confirmée après le clic » alors que le jeu était
+  bien pris, et déclenchaient une demande d'intervention. L'attente passe de 12 à
+  25 s, la page est rechargée jusqu'à deux fois **en attendant réellement la zone
+  d'achat**, et en dernier recours on lit le badge « Récupéré » de la carte sur la
+  page d'accueil — le marqueur d'Amazon lui-même. Les offres à clé restent
+  exclues de ce dernier recours : sceller l'offre sans son code perdrait la clé.
+- **`locator.isVisible({ timeout })` n'attend rien** (l'option est ignorée par
+  Playwright) : la buy-box Prime était déclarée « introuvable » avant même son
+  rendu, et la page produit Epic « bloquée en amont » dans les mêmes conditions.
+  Ces trois lectures attendent maintenant pour de vrai.
+- **Les demandes d'intervention se lèvent toutes seules** quand un passage du même
+  store se termine sans blocage. Une demande créée sur un doute déjà dissipé
+  restait en attente et relançait un rappel toutes les six heures.
+- **Notifications ntfy réparées.** ntfy attend une *liste* de tags : le `"tags":
+  "lock"` des demandes d'intervention faisait échouer le décodage côté serveur
+  (`400 request body must be valid JSON`) — donc aucune notification de
+  déblocage n'est jamais partie. Un lien de clic relatif (sans `PUBLIC_URL`)
+  n'est plus envoyé non plus : mieux vaut une notification sans clic qu'aucune.
+
 ## 1.2.0 — 2026-08-26
 
 L'application parle six langues.

@@ -268,7 +268,13 @@ export default {
     await dismissConsent(page);
 
     const cta = page.locator('button[data-testid="purchase-cta-button"]').first();
-    if (!(await cta.isVisible({ timeout: 20000 }).catch(() => false))) {
+    // waitFor() et pas isVisible({ timeout }) : Playwright ignore ce timeout et
+    // répond aussitôt, ce qui déclarait la page bloquée avant même son rendu.
+    const shown = await cta
+      .waitFor({ state: 'visible', timeout: 20000 })
+      .then(() => true)
+      .catch(() => false);
+    if (!shown) {
       // Turnstile en amont : la page elle-même est bloquée, c'est déjà le bon
       // endroit pour reprendre la main.
       log.warn(t('log.epic.blockedUpstream'));
@@ -353,7 +359,10 @@ export default {
       await sleep(3000);
 
       cta = page.locator('button[data-testid="purchase-cta-button"]').first();
-      const back = await cta.isVisible({ timeout: 20000 }).catch(() => false);
+      const back = await cta
+        .waitFor({ state: 'visible', timeout: 20000 })
+        .then(() => true)
+        .catch(() => false);
       if (!back) {
         return {
           status: 'captcha',

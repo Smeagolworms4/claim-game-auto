@@ -237,6 +237,7 @@ async function runProvider(name, { claim = true } = {}) {
         }
         events.emit('offer', { provider: name, entry });
       }
+      if (claim) await clearStaleAttention(name, result.offers, plog);
       return result;
     } catch (err) {
       if (cancelled) return { ...result, status: 'skipped', reason: t('runner.cancelled') };
@@ -247,6 +248,26 @@ async function runProvider(name, { claim = true } = {}) {
       currentContext = null;
     }
   });
+}
+
+/**
+ * Lève les demandes d'intervention d'un store quand le passage vient de se
+ * terminer proprement. Amazon confirme souvent une récupération seulement au
+ * chargement suivant : la demande créée sur le coup restait en attente, et
+ * relançait un rappel toutes les six heures pour un problème déjà réglé.
+ *
+ * On ne touche pas à « login-required » : c'est l'ouverture d'une session qui
+ * la lève, pas un passage sans incident.
+ */
+async function clearStaleAttention(name, offers, plog) {
+  const stillStuck = offers.some((o) => BLOCKED_STATUSES.has(o.status) || o.status === 'error');
+  if (stillStuck) return;
+
+  for (const r of await attention.pending()) {
+    if (r.provider !== name || !BLOCKED_STATUSES.has(r.reason)) continue;
+    await attention.resolve(r.token);
+    plog.info(t('log.runner.attentionCleared', { why: t(`reason.${r.reason}`) }));
+  }
 }
 
 /**

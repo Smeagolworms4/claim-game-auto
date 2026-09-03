@@ -224,6 +224,11 @@ opening it starts the VNC on the right store, displays the browser, and the
 "It's unlocked" button closes the session **and restarts the claim for that store**.
 The link carries its own secret: it works without a password, and survives a restart.
 
+An intervention request **clears itself** as soon as a later pass on the same store
+finishes without a block: Amazon sometimes confirms a claim only on the next page load,
+and the request raised at the time kept sending a reminder every six hours for a problem
+that was already solved.
+
 ## Architecture
 
 ```

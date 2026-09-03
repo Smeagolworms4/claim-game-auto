@@ -147,7 +147,8 @@
       "keyStatus": "clave {title} → {status}",
       "keyStatusMessage": "clave {title} → {status} ({message})",
       "keyError": "canje de clave: {error}",
-      "checkLoginFailed": "comprobación de sesión {provider}: {error}"
+      "checkLoginFailed": "comprobación de sesión {provider}: {error}",
+      "attentionCleared": "solicitud de intervención cerrada ({why}): la pasada terminó sin bloqueos"
     },
     "web": {
       "settingsUpdated": "ajustes actualizados",
@@ -360,7 +361,8 @@
       "keyFor": "clave de {target}",
       "linkAccount": "hay que vincular la cuenta de {target} — abre el VNC o la página de Amazon",
       "noKeyFound": "ninguna clave encontrada tras el clic",
-      "notConfirmed": "reclamación no confirmada tras el clic"
+      "notConfirmed": "reclamación no confirmada tras el clic",
+      "confirmedFromList": "reclamación confirmada en la lista de Amazon"
     },
     "legacy": {
       "emailRequired": "define LEGACY_EMAIL para canjear las claves Legacy",

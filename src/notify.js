@@ -9,6 +9,20 @@ const log = makeLogger('notify');
 // Échappe une valeur pour l'insérer dans le gabarit JSON du webhook générique.
 const jsonEscape = (s) => JSON.stringify(String(s)).slice(1, -1);
 
+// ntfy attend une LISTE de tags : un `"tags": "lock"` fait échouer le décodage
+// côté serveur (« request body must be valid JSON », 40024) et plus aucune
+// demande d'intervention ne partait.
+const ntfyTags = (tags) => {
+  const list = []
+    .concat(tags || [])
+    .flatMap((x) => String(x).split(','))
+    .map((x) => x.trim())
+    .filter(Boolean);
+  return list.length ? list : null;
+};
+
+const absolute = (url) => (/^https?:\/\//i.test(url || '') ? url : null);
+
 const post = async (url, body, headers = {}) => {
   const res = await fetch(url, {
     method: 'POST',
@@ -104,8 +118,13 @@ const channels = [
         // Une demande d'intervention passe en priorité haute : elle sonne même
         // quand le reste est en sourdine.
         priority: opts.urgent ? 5 : 3,
-        ...(opts.tags ? { tags: opts.tags } : {}),
-        ...(opts.click || config.publicUrl ? { click: opts.click || config.publicUrl } : {}),
+        ...(ntfyTags(opts.tags) ? { tags: ntfyTags(opts.tags) } : {}),
+        // Un lien relatif (interface jamais jointe depuis l'extérieur, pas de
+        // PUBLIC_URL) est refusé par ntfy : mieux vaut une notification sans
+        // clic qu'aucune notification.
+        ...(absolute(opts.click) || config.publicUrl
+          ? { click: absolute(opts.click) || config.publicUrl }
+          : {}),
       }),
   },
 ];

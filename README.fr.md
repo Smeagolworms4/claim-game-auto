@@ -223,6 +223,11 @@ l'ouvrir démarre le VNC sur le bon store, affiche le navigateur, et le bouton
 « C'est débloqué » referme la session **et relance le claim de ce store**. Le lien porte
 son propre secret : il fonctionne sans mot de passe, et survit à un redémarrage.
 
+Une demande d'intervention se **lève toute seule** dès qu'un passage du même store se
+termine sans blocage : Amazon confirme parfois une récupération seulement au chargement
+suivant, et la demande créée sur le moment relançait un rappel toutes les six heures
+pour un problème déjà réglé.
+
 ## Architecture
 
 ```

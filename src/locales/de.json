@@ -147,7 +147,8 @@
       "keyStatus": "Key {title} → {status}",
       "keyStatusMessage": "Key {title} → {status} ({message})",
       "keyError": "Key-Aktivierung: {error}",
-      "checkLoginFailed": "Sitzungsprüfung {provider}: {error}"
+      "checkLoginFailed": "Sitzungsprüfung {provider}: {error}",
+      "attentionCleared": "Eingriffsanfrage aufgehoben ({why}): der Durchlauf endete ohne Blockade"
     },
     "web": {
       "settingsUpdated": "Einstellungen aktualisiert",
@@ -360,7 +361,8 @@
       "keyFor": "{target}-Key",
       "linkAccount": "{target}-Konto zu verknüpfen — öffne das VNC oder die Amazon-Seite",
       "noKeyFound": "kein Key nach dem Klick gefunden",
-      "notConfirmed": "Einlösen nach dem Klick nicht bestätigt"
+      "notConfirmed": "Einlösen nach dem Klick nicht bestätigt",
+      "confirmedFromList": "Einlösung über die Amazon-Liste bestätigt"
     },
     "legacy": {
       "emailRequired": "setze LEGACY_EMAIL, um Legacy-Keys zu aktivieren",

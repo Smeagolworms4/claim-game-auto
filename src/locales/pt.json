@@ -147,7 +147,8 @@
       "keyStatus": "chave {title} → {status}",
       "keyStatusMessage": "chave {title} → {status} ({message})",
       "keyError": "ativação de chave: {error}",
-      "checkLoginFailed": "verificação da sessão {provider}: {error}"
+      "checkLoginFailed": "verificação da sessão {provider}: {error}",
+      "attentionCleared": "pedido de intervenção encerrado ({why}): a passagem terminou sem bloqueios"
     },
     "web": {
       "settingsUpdated": "definições atualizadas",
@@ -360,7 +361,8 @@
       "keyFor": "chave {target}",
       "linkAccount": "conta {target} a associar — abre o VNC ou a página da Amazon",
       "noKeyFound": "nenhuma chave encontrada após o clique",
-      "notConfirmed": "resgate não confirmado após o clique"
+      "notConfirmed": "resgate não confirmado após o clique",
+      "confirmedFromList": "resgate confirmado na lista da Amazon"
     },
     "legacy": {
       "emailRequired": "define LEGACY_EMAIL para ativar as chaves Legacy",
